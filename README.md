@@ -25,10 +25,10 @@ Open daarna http://localhost:3000.
 
 ### Sleutels (`.env.local`)
 
-| Variabele | Waarvoor | Waar te halen |
-|---|---|---|
 Allebei optioneel; de app werkt volledig zonder.
 
+| Variabele | Waarvoor | Waar te halen |
+|---|---|---|
 | `ANTHROPIC_API_KEY` | foto-analyse van maaltijden (betaald, per gebruik) | https://console.anthropic.com |
 | `ACCESS_CODE` | code die je één keer in de app invult voordat de AI werkt | zelf verzinnen (lang en willekeurig) |
 
