@@ -88,7 +88,7 @@ export default function LiftEat() {
               </button>
             ))}
           </div>
-          {tab === "food" && <FoodTab entries={entries} onChange={setToday} />}
+          {tab === "food" && <FoodTab entries={entries} days={days} onChange={setToday} />}
           {tab === "train" && (
             <TrainTab
               history={workouts}
@@ -103,7 +103,7 @@ export default function LiftEat() {
           )}
           {tab === "prog" && <ProgressTab days={days} workouts={workouts} goals={goals} onGoals={updateGoals} />}
           <p className="note">
-            Alles blijft voorlopig op dit apparaat. Calorieën van de AI en van training zijn schattingen.
+            Alles blijft voorlopig op dit apparaat. Productgegevens komen van Open Food Facts; calorieën van training zijn een schatting.
           </p>
         </main>
       </div>

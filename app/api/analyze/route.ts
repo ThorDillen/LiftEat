@@ -52,6 +52,11 @@ function checkAccess(req: Request): Response | null {
   return null;
 }
 
+/** Lets the app hide the photo feature when no API key is configured. */
+export function GET() {
+  return Response.json({ enabled: Boolean(process.env.ANTHROPIC_API_KEY) });
+}
+
 export async function POST(req: Request) {
   const denied = checkAccess(req);
   if (denied) return denied;

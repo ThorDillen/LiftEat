@@ -21,8 +21,3 @@ export const FOODS: Record<string, [number, number, number, number]> = {
   "Kaas 48+": [356, 25, 0, 28],
   Amandelen: [579, 21, 22, 50],
 };
-
-export function foodFor(name: string, grams: number) {
-  const [kcal, protein, carbs, fat] = FOODS[name].map((v) => (v * grams) / 100);
-  return { kcal, protein, carbs, fat };
-}
