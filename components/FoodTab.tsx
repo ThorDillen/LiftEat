@@ -34,6 +34,22 @@ async function toJpegBase64(file: File): Promise<string> {
   return btoa(bin);
 }
 
+const CODE_KEY = "lifteat:access-code";
+const readCode = () => {
+  try {
+    return localStorage.getItem(CODE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+};
+const storeCode = (c: string) => {
+  try {
+    localStorage.setItem(CODE_KEY, c);
+  } catch {
+    // Not stored: the code is asked again next time.
+  }
+};
+
 /** An AI item with its original portion kept, so editing grams rescales the nutrients. */
 type Draft = AnalyzedItem & { base: number };
 
@@ -48,6 +64,8 @@ export default function FoodTab({ entries, onChange }: Props) {
   const [aiMeal, setAiMeal] = useState<Meal>(guessMeal);
   const [drag, setDrag] = useState(false);
   const abort = useRef<AbortController | null>(null);
+  const [needCode, setNeedCode] = useState(false);
+  const [code, setCode] = useState("");
 
   const [qMeal, setQMeal] = useState<Meal>(guessMeal);
   const [qFood, setQFood] = useState(Object.keys(FOODS).sort()[0]);
@@ -72,11 +90,16 @@ export default function FoodTab({ entries, onChange }: Props) {
       const image = photo ? await toJpegBase64(photo) : undefined;
       const res = await fetch("/api/analyze", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", "x-access-code": readCode() },
         body: JSON.stringify({ image, mediaType: image ? "image/jpeg" : undefined, description: desc }),
         signal: abort.current.signal,
       });
       const data = await res.json();
+      if (res.status === 401 && data.code === "access") {
+        setNeedCode(true);
+        setStatus("");
+        return;
+      }
       if (!res.ok) throw new Error(data.error ?? "Er ging iets mis.");
       const r = data as AnalyzeResponse;
       setDrafts(r.items.map((i) => ({ ...i, base: i.grams })));
@@ -149,6 +172,26 @@ export default function FoodTab({ entries, onChange }: Props) {
             </div>
           </div>
         </div>
+        {needCode && (
+          <form
+            className="msg confirm"
+            onSubmit={(e) => {
+              e.preventDefault();
+              storeCode(code.trim());
+              setNeedCode(false);
+              analyze();
+            }}
+          >
+            <span>Vul de toegangscode in om de AI te gebruiken.</span>
+            <span className="row">
+              <input
+                type="password" value={code} onChange={(e) => setCode(e.target.value)}
+                aria-label="toegangscode" autoComplete="current-password" style={{ width: 160 }}
+              />
+              <button className="btn food">Doorgaan</button>
+            </span>
+          </form>
+        )}
         {status && <div className="msg">{status}</div>}
         {drafts && drafts.length > 0 && (
           <div className="ai">

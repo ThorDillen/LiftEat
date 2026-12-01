@@ -27,8 +27,23 @@ Open daarna http://localhost:3000.
 | Variabele | Waarvoor | Waar te halen |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | foto-analyse van maaltijden | https://console.anthropic.com |
+| `ACCESS_CODE` | code die je één keer in de app invult voordat de AI werkt | zelf verzinnen (lang en willekeurig) |
 
-De sleutel blijft op de server (in de API-route) en komt nooit in de browser. Zonder sleutel werkt alles behalve de foto-analyse.
+De sleutel blijft op de server (in de API-route) en komt nooit in de browser. Zonder sleutel werkt alles behalve de foto-analyse. Lokaal mag `ACCESS_CODE` leeg blijven; online is hij verplicht, zodat vreemden met je link niet op jouw kosten de AI gebruiken.
+
+## Online zetten (Vercel)
+
+1. Ga naar https://vercel.com en log in met je GitHub-account.
+2. Klik op **Add New… → Project** en kies de repository **lifteat**. Vercel herkent Next.js vanzelf.
+3. Open **Environment Variables** en voeg toe:
+   - `ANTHROPIC_API_KEY` = je Claude API-sleutel
+   - `ACCESS_CODE` = je zelfgekozen code
+4. Klik op **Deploy**. Na een minuut of twee krijg je een link zoals `lifteat.vercel.app`.
+5. Open die link op je telefoon en kies **Deel → Zet op beginscherm** (iPhone) of **⋮ → App installeren** (Android).
+
+Elke keer dat er iets naar `main` wordt gepusht, zet Vercel de nieuwe versie automatisch online.
+
+Let op: je trainingen en voedingslog staan nog in de browser van elk apparaat apart. Een log op je telefoon zie je dus niet op je laptop.
 
 ## Opbouw
 

@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
@@ -30,7 +31,31 @@ Splits de maaltijd in losse onderdelen met een realistische portie in gram en ge
 Geef per onderdeel de calorieën, eiwitten, koolhydraten en vetten voor die portie.
 Is er geen eten te zien of beschreven, geef dan een lege lijst en leg in de notitie uit waarom.`;
 
+const digest = (s: string) => createHash("sha256").update(s).digest();
+
+/**
+ * The analysis spends the owner's API credit, so a deployed app requires the
+ * ACCESS_CODE set on the server. Locally (npm run dev) it may be left empty.
+ */
+function checkAccess(req: Request): Response | null {
+  const expected = process.env.ACCESS_CODE;
+  if (!expected) {
+    if (process.env.NODE_ENV === "production") {
+      return Response.json({ error: "Stel eerst ACCESS_CODE in op de server." }, { status: 503 });
+    }
+    return null;
+  }
+  const given = req.headers.get("x-access-code") ?? "";
+  if (!timingSafeEqual(digest(given), digest(expected))) {
+    return Response.json({ error: "Toegangscode klopt niet.", code: "access" }, { status: 401 });
+  }
+  return null;
+}
+
 export async function POST(req: Request) {
+  const denied = checkAccess(req);
+  if (denied) return denied;
+
   let body: { image?: string; mediaType?: string; description?: string };
   try {
     body = await req.json();
