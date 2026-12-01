@@ -8,7 +8,8 @@ Eén gratis app voor je krachttraining én je voeding. Log je sets zoals in een 
 - **Foto met AI (optioneel):** met een eigen Claude API-sleutel kun je ook een foto van je maaltijd laten analyseren. Zonder sleutel is dit onderdeel verborgen.
 - **Training:** start een schema (Push, Pull, Benen) of een lege training, kies oefeningen uit een bibliotheek en vink je sets af. Je gewichten van de vorige keer staan al ingevuld, na elke set start een rusttimer van 90 seconden, en nieuwe records krijgen een PR-label. Een training die bezig is blijft bewaard, ook als je de pagina sluit.
 - **Koppeling:** op een dag waarop je getraind hebt krijg je extra kcal (schatting: 5 kcal per trainingsminuut, 60% daarvan als koolhydraten).
-- **Voortgang:** een week met gegeten calorieën naast je tilvolume, en je dagdoelen.
+- **Calorieën berekenen:** vul je gewicht, lengte, leeftijd, geslacht en dagelijkse activiteit in en kies bulken, gelijk blijven, cutten of vet verliezen. De app rekent je dagelijkse calorieën en eiwit, koolhydraten en vet uit (Mifflin-St Jeor) en zet die als je doel.
+- **Voortgang:** een week met gegeten calorieën naast je tilvolume.
 - **PWA:** op je telefoon kun je hem via "Zet op beginscherm" als app gebruiken.
 
 ## Starten
@@ -61,6 +62,7 @@ lib/
   storage.ts               opslag van je log en trainingen (nu: localStorage)
   workouts.ts              trainingen starten/afronden, volume, kcal, PR's
   exercises.ts             oefeningenbibliotheek en schema's
+  calc.ts                  calorie- en macroberekening
   foods.ts                 basisproducten per 100 g
   off.ts                   hulpfuncties voor Open Food Facts
 ```

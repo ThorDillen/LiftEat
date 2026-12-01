@@ -130,3 +130,20 @@ input[type="search"] { min-height: 44px; }
 .viewfinder { position: relative; margin-top: 10px; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 4 / 3; }
 .viewfinder video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .aim { position: absolute; left: 12%; right: 12%; top: 35%; bottom: 35%; border: 3px solid var(--food); border-radius: 10px; box-shadow: 0 0 0 999px rgb(0 0 0 / 0.25); }
+
+/* Calorie calculator */
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.seg { display: inline-flex; border: 1px solid var(--ln); border-radius: 10px; padding: 3px; background: var(--bg); }
+.seg button { border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 8px; cursor: pointer; min-height: 38px; }
+.seg button[aria-checked="true"] { background: var(--food); color: #fff; }
+.options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.field .small { font-weight: 400; }
+@media (max-width: 420px) { .options { grid-template-columns: 1fr; } }
+.option { display: grid; gap: 2px; text-align: left; border: 1px solid var(--ln); background: var(--bg); color: var(--ink); font: inherit; font-weight: 400; border-radius: 12px; padding: 10px 12px; cursor: pointer; min-height: 56px; }
+.option[aria-pressed="true"] { border-color: var(--food); box-shadow: inset 0 0 0 1px var(--food); background: color-mix(in srgb, var(--food) 8%, var(--bg)); }
+.calc-result { margin-top: 16px; padding: 14px; border-radius: 12px; background: var(--bg); border: 1px solid var(--ln); }
+.calc-big { font-size: 15px; }
+.calc-big b { font-size: 36px; font-weight: 800; letter-spacing: -0.02em; margin-right: 4px; }
+.calc-macros { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 15px; margin-top: 4px; }
+.setup { display: grid; gap: 4px; width: 100%; margin-top: 12px; text-align: left; border: 1px dashed var(--food); background: color-mix(in srgb, var(--food) 6%, var(--bg)); color: var(--ink); font: inherit; border-radius: 14px; padding: 12px 14px; cursor: pointer; }

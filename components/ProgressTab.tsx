@@ -1,16 +1,20 @@
 import type { FoodEntry, Goals, Workout } from "@/lib/types";
 import { volume } from "@/lib/workouts";
 import { dayKey } from "@/lib/storage";
+import type { Profile } from "@/lib/calc";
+import GoalCalculator from "./GoalCalculator";
 import { fmt } from "./format";
 
 interface Props {
   days: Record<string, FoodEntry[]>;
   workouts: Workout[];
   goals: Goals;
+  profile: Partial<Profile> | null;
   onGoals: (g: Goals) => void;
+  onProfile: (p: Profile, g: Goals) => void;
 }
 
-export default function ProgressTab({ days, workouts, goals, onGoals }: Props) {
+export default function ProgressTab({ days, workouts, goals, profile, onGoals, onProfile }: Props) {
   const rows = [...Array(7)].map((_, i) => {
     const d = new Date();
     d.setHours(12, 0, 0, 0);
@@ -68,8 +72,11 @@ export default function ProgressTab({ days, workouts, goals, onGoals }: Props) {
           ))}
         </div>
       </div>
-      <div className="card" style={{ marginTop: 16 }}>
-        <b>Dagdoelen</b>
+      <div style={{ marginTop: 16 }}>
+        <GoalCalculator profile={profile} goals={goals} onSave={onProfile} />
+      </div>
+      <details className="card" style={{ marginTop: 16 }}>
+        <summary><b>Doelen zelf aanpassen</b></summary>
         <div className="row" style={{ marginTop: 10 }}>
           {fields.map(([k, label]) => (
             <label className="row" style={{ gap: 6 }} key={k}>
@@ -81,7 +88,7 @@ export default function ProgressTab({ days, workouts, goals, onGoals }: Props) {
             </label>
           ))}
         </div>
-      </div>
+      </details>
     </section>
   );
 }
