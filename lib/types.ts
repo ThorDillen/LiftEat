@@ -35,23 +35,26 @@ export interface AnalyzeResponse {
   note: string;
 }
 
-/** Subset of the Hevy API workout shape that the app uses. */
-export interface HevySet {
-  type: "warmup" | "normal" | "failure" | "dropset" | string;
-  weight_kg: number | null;
-  reps: number | null;
-  duration_seconds?: number | null;
+export type SetType = "normal" | "warmup";
+
+export interface WorkoutSet {
+  type: SetType;
+  weight_kg: number;
+  reps: number;
+  /** Ticked off during the workout. Only done sets count once a workout is finished. */
+  done: boolean;
 }
 
-export interface HevyExercise {
+export interface WorkoutExercise {
   title: string;
-  sets: HevySet[];
+  sets: WorkoutSet[];
 }
 
-export interface HevyWorkout {
+export interface Workout {
   id: string;
   title: string;
   start_time: string;
+  /** Empty while the workout is still in progress. */
   end_time: string;
-  exercises: HevyExercise[];
+  exercises: WorkoutExercise[];
 }

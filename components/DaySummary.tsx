@@ -1,15 +1,16 @@
-import type { FoodEntry, Goals, HevyWorkout } from "@/lib/types";
-import { minutes } from "@/lib/hevy";
+import type { FoodEntry, Goals, Workout } from "@/lib/types";
+import { minutes } from "@/lib/workouts";
 import { fmt } from "./format";
 
 interface Props {
   entries: FoodEntry[];
   goals: Goals;
   bonus: number;
-  todayWorkouts: HevyWorkout[];
+  todayWorkouts: Workout[];
+  active: Workout | null;
 }
 
-export default function DaySummary({ entries, goals, bonus, todayWorkouts }: Props) {
+export default function DaySummary({ entries, goals, bonus, todayWorkouts, active }: Props) {
   const t = entries.reduce(
     (a, e) => ({ kcal: a.kcal + e.kcal, protein: a.protein + e.protein, carbs: a.carbs + e.carbs, fat: a.fat + e.fat }),
     { kcal: 0, protein: 0, carbs: 0, fat: 0 },
@@ -64,12 +65,14 @@ export default function DaySummary({ entries, goals, bonus, todayWorkouts }: Pro
       <div className="bonus">
         {todayWorkouts.length ? (
           <>
-            <b>Trainingsdag:</b> {todayWorkouts.map((w) => w.title).join(" + ")} in Hevy,{" "}
+            <b>Trainingsdag:</b> {todayWorkouts.map((w) => w.title).join(" + ")},{" "}
             {fmt(todayWorkouts.reduce((a, w) => a + minutes(w), 0))} min. Je krijgt {fmt(bonus)} kcal extra, waarvan
             60% als koolhydraten.
           </>
+        ) : active ? (
+          <>Je bent aan het trainen. Rond je training af met Klaar, dan groeit je budget mee.</>
         ) : (
-          <>Rustdag: je doel is {fmt(goals.kcal)} kcal. Log je vandaag een training in Hevy, dan groeit je budget mee.</>
+          <>Rustdag: je doel is {fmt(goals.kcal)} kcal. Log je vandaag een training, dan groeit je budget mee.</>
         )}
         {proteinLeft > 20 && t.kcal > 0 && <> Nog {fmt(proteinLeft)} g eiwit te gaan.</>}
       </div>

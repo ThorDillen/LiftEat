@@ -1,12 +1,12 @@
 # Lift & Eet
 
-Je Hevy-trainingen en je voeding op één plek. Maak een foto van je maaltijd, de AI schat de calorieën en macro's, en op trainingsdagen groeit je caloriebudget mee.
+Eén app voor je krachttraining én je voeding. Log je sets zoals in een trainingsapp, maak een foto van je maaltijd en de AI schat de calorieën en macro's. Op trainingsdagen groeit je caloriebudget mee.
 
 ## Wat het doet
 
 - **Voeding:** foto of beschrijving van je maaltijd → Claude splitst het in onderdelen met grammen, kcal, eiwit, koolhydraten en vet. Grammen aanpassen rekent alles mee. Er is ook een snelle lijst met basisproducten.
-- **Training:** je laatste 10 workouts uit Hevy, met duur, sets, volume, je zwaarste set per oefening en PR's.
-- **Koppeling:** op een dag met een Hevy-training krijg je extra kcal (schatting: 5 kcal per trainingsminuut, 60% daarvan als koolhydraten).
+- **Training:** start een schema (Push, Pull, Benen) of een lege training, kies oefeningen uit een bibliotheek en vink je sets af. Je gewichten van de vorige keer staan al ingevuld, na elke set start een rusttimer van 90 seconden, en nieuwe records krijgen een PR-label. Een training die bezig is blijft bewaard, ook als je de pagina sluit.
+- **Koppeling:** op een dag waarop je getraind hebt krijg je extra kcal (schatting: 5 kcal per trainingsminuut, 60% daarvan als koolhydraten).
 - **Voortgang:** een week met gegeten calorieën naast je tilvolume, en je dagdoelen.
 - **PWA:** op je telefoon kun je hem via "Zet op beginscherm" als app gebruiken.
 
@@ -27,9 +27,8 @@ Open daarna http://localhost:3000.
 | Variabele | Waarvoor | Waar te halen |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | foto-analyse van maaltijden | https://console.anthropic.com |
-| `HEVY_API_KEY` | je workouts ophalen | Hevy Pro → instellingen → Developer |
 
-De sleutels blijven op de server (in de API-routes) en komen nooit in de browser.
+De sleutel blijft op de server (in de API-route) en komt nooit in de browser. Zonder sleutel werkt alles behalve de foto-analyse.
 
 ## Opbouw
 
@@ -37,12 +36,12 @@ De sleutels blijven op de server (in de API-routes) en komen nooit in de browser
 app/
   page.tsx                 de app
   api/analyze/route.ts     foto/beschrijving → voedingswaarden (Claude)
-  api/hevy/workouts/       haalt je Hevy-workouts op
   manifest.ts              PWA-manifest
-components/                LiftEat (hoofdscherm), DaySummary, FoodTab, TrainTab, ProgressTab
+components/                LiftEat (hoofdscherm), DaySummary, FoodTab, TrainTab, WorkoutLogger, ProgressTab
 lib/
-  storage.ts               opslag van je log (nu: localStorage)
-  hevy.ts                  berekeningen voor volume, kcal, PR's
+  storage.ts               opslag van je log en trainingen (nu: localStorage)
+  workouts.ts              trainingen starten/afronden, volume, kcal, PR's
+  exercises.ts             oefeningenbibliotheek en schema's
   foods.ts                 basisproducten per 100 g
 ```
 

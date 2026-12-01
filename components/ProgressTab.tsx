@@ -1,11 +1,11 @@
-import type { FoodEntry, Goals, HevyWorkout } from "@/lib/types";
-import { volume } from "@/lib/hevy";
+import type { FoodEntry, Goals, Workout } from "@/lib/types";
+import { volume } from "@/lib/workouts";
 import { dayKey } from "@/lib/storage";
 import { fmt } from "./format";
 
 interface Props {
   days: Record<string, FoodEntry[]>;
-  workouts: HevyWorkout[];
+  workouts: Workout[];
   goals: Goals;
   onGoals: (g: Goals) => void;
 }
@@ -48,7 +48,7 @@ export default function ProgressTab({ days, workouts, goals, onGoals }: Props) {
       </h2>
       <p className="mu" style={{ marginTop: -6 }}>
         {logged.length > 0 && `Eiwit gemiddeld ${fmt(avgP)} g van ${fmt(goals.protein)} g doel. `}
-        Groen is gegeten, oranje is tilvolume uit Hevy.
+        Groen is gegeten, oranje is je tilvolume.
       </p>
       <div className="card">
         <div className="week">

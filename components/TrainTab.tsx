@@ -1,28 +1,53 @@
-import type { HevyWorkout } from "@/lib/types";
-import { burned, minutes, personalRecords, volume, workingSets } from "@/lib/hevy";
+"use client";
+
+import { useState } from "react";
+import type { Workout } from "@/lib/types";
+import { ROUTINES } from "@/lib/exercises";
+import { burned, minutes, personalRecords, topSet, volume, workingSets } from "@/lib/workouts";
 import { dayKey } from "@/lib/storage";
-import type { HevyState } from "./LiftEat";
+import WorkoutLogger from "./WorkoutLogger";
 import { fmt, fmt1 } from "./format";
 
 interface Props {
-  workouts: HevyWorkout[];
-  state: HevyState;
-  onRefresh: () => void;
+  history: Workout[];
+  active: Workout | null;
   today: string;
+  onStart: (title: string) => void;
+  onChange: (w: Workout) => void;
+  onFinish: () => void;
+  onDiscard: () => void;
+  onDelete: (id: string) => void;
 }
 
-export default function TrainTab({ workouts, state, onRefresh, today }: Props) {
-  const prs = personalRecords(workouts);
+export default function TrainTab({ history, active, today, onStart, onChange, onFinish, onDiscard, onDelete }: Props) {
+  const [deleting, setDeleting] = useState<string | null>(null);
+
+  if (active) {
+    return <WorkoutLogger workout={active} history={history} onChange={onChange} onFinish={onFinish} onDiscard={onDiscard} />;
+  }
+
+  const prs = personalRecords(history);
+  const recent = [...history].sort((a, b) => b.start_time.localeCompare(a.start_time));
+  const lastTitles = [...new Set(recent.map((w) => w.title))].filter((t) => !(t in ROUTINES)).slice(0, 3);
+
   return (
     <section>
-      <div className="woh" style={{ marginBottom: 12 }}>
-        <h2 style={{ margin: 0 }}>Je trainingen uit Hevy</h2>
-        <button className="link" onClick={onRefresh}>Vernieuwen</button>
+      <div className="card">
+        <h2>Training starten</h2>
+        <div className="row">
+          {[...Object.keys(ROUTINES), ...lastTitles].map((t, i) => (
+            <button key={t} className={`btn ${i === 0 ? "lift" : ""}`} onClick={() => onStart(t)}>{t}</button>
+          ))}
+          <button className="btn" onClick={() => onStart("Training")}>Lege training</button>
+        </div>
+        <p className="mu small" style={{ margin: "10px 0 0" }}>
+          Je gewichten van de vorige keer staan al ingevuld.
+        </p>
       </div>
-      {state.status === "loading" && <div className="msg">Trainingen laden…</div>}
-      {state.status === "error" && <div className="msg">{state.message}</div>}
-      {state.status === "ok" && workouts.length === 0 && <div className="empty">Nog geen trainingen in Hevy.</div>}
-      {workouts.map((w) => {
+
+      <h2 style={{ marginTop: 24 }}>Geschiedenis</h2>
+      {recent.length === 0 && <div className="empty">Nog geen trainingen. Start er hierboven een.</div>}
+      {recent.map((w) => {
         const start = new Date(w.start_time);
         const isToday = dayKey(start) === today;
         return (
@@ -43,9 +68,8 @@ export default function TrainTab({ workouts, state, onRefresh, today }: Props) {
             </div>
             <div className="exl">
               {w.exercises.map((e, i) => {
-                const sets = e.sets.filter((s) => s.type !== "warmup");
-                const top = sets.reduce<(typeof sets)[number] | undefined>(
-                  (b, s) => ((s.weight_kg ?? 0) > (b?.weight_kg ?? 0) ? s : b), sets[0]);
+                const top = topSet(e);
+                const n = e.sets.filter((s) => s.type !== "warmup").length;
                 return (
                   <div className="exrow" key={i}>
                     <span>
@@ -53,11 +77,22 @@ export default function TrainTab({ workouts, state, onRefresh, today }: Props) {
                       {prs.has(`${w.id}|${e.title}`) && <span className="pr">PR</span>}
                     </span>
                     <span className="nowrap num">
-                      {sets.length}× {top ? `${top.weight_kg ? `${fmt1(top.weight_kg)} kg × ` : ""}${top.reps ?? ""}` : ""}
+                      {n}× {top ? `${top.weight_kg ? `${fmt1(top.weight_kg)} kg × ` : ""}${top.reps}` : ""}
                     </span>
                   </div>
                 );
               })}
+            </div>
+            <div className="row" style={{ marginTop: 6 }}>
+              {deleting === w.id ? (
+                <>
+                  <span className="small">Deze training verwijderen?</span>
+                  <button className="btn" onClick={() => { onDelete(w.id); setDeleting(null); }}>Verwijderen</button>
+                  <button className="link" onClick={() => setDeleting(null)}>Annuleren</button>
+                </>
+              ) : (
+                <button className="link" style={{ padding: 0 }} onClick={() => setDeleting(w.id)}>Verwijderen</button>
+              )}
             </div>
           </div>
         );

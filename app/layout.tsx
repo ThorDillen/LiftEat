@@ -6,7 +6,7 @@ const archivo = Archivo({ subsets: ["latin"], weight: ["400", "600", "800"], dis
 
 export const metadata: Metadata = {
   title: "Lift & Eet",
-  description: "Je Hevy-trainingen en je voeding op één plek.",
+  description: "Je krachttraining en je voeding in één app.",
   appleWebApp: { capable: true, title: "Lift & Eet", statusBarStyle: "default" },
   icons: { icon: "/icon.svg", apple: "/icon.svg" },
 };

@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Lift & Eet",
     short_name: "Lift & Eet",
-    description: "Je Hevy-trainingen en je voeding op één plek.",
+    description: "Je krachttraining en je voeding in één app.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

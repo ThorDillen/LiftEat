@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { MEALS, type AnalyzeResponse, type AnalyzedItem, type FoodEntry, type Meal } from "@/lib/types";
 import { FOODS, foodFor } from "@/lib/foods";
+import { newId } from "@/lib/workouts";
 import { fmt, round1 } from "./format";
 
 interface Props {
@@ -15,8 +16,6 @@ const guessMeal = (): Meal => {
   return h < 11 ? "Ontbijt" : h < 15 ? "Lunch" : h < 20 ? "Diner" : "Snack";
 };
 
-const newId = () =>
-  typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
 
 /** Downscale a photo in the browser so uploads stay small (max 1568 px, JPEG). */
 async function toJpegBase64(file: File): Promise<string> {

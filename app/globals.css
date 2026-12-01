@@ -94,3 +94,24 @@ details summary { cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) {
   .ringbox circle { transition: stroke-dasharray 0.5s; }
 }
+
+/* Workout logger */
+.live { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; background: var(--bg); border-bottom: 1px solid var(--ln); padding: 8px 0 10px; margin-bottom: 12px; }
+.wtitle { font-weight: 800; font-size: 20px; border: 1px solid transparent; padding: 2px 6px; margin-left: -6px; background: none; width: min(100%, 320px); }
+.wtitle:hover, .wtitle:focus { border-color: var(--ln); }
+.btn.rest { background: color-mix(in srgb, var(--lift) 14%, var(--bg)); border-color: var(--lift); color: var(--lift); font-variant-numeric: tabular-nums; }
+.confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ex { border: 1px solid var(--ln); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+.scroll { overflow-x: auto; }
+.ex table { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 8px; }
+.ex th { font-weight: 600; color: var(--mu); font-size: 13px; text-align: left; padding: 4px; }
+.ex td { padding: 4px; border-top: 1px solid var(--ln); }
+.ex td input[type="number"] { width: 72px; }
+.ex input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--lift); }
+.ex tr.done td { background: color-mix(in srgb, var(--lift) 8%, transparent); }
+.settype { min-width: 32px; min-height: 32px; border: 1px solid var(--ln); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.settype.w { color: var(--c); border-color: var(--c); }
+@media (max-width: 600px) {
+  .ex td input[type="number"] { width: 58px; }
+  .ex table { font-size: 14px; }
+}

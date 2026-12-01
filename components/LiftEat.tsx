@@ -1,55 +1,59 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type { FoodEntry, Goals, HevyWorkout } from "@/lib/types";
-import { DEFAULT_GOALS, dayKey, localStore } from "@/lib/storage";
-import { burned } from "@/lib/hevy";
+import { useEffect, useMemo, useState } from "react";
+import type { FoodEntry, Goals, Workout } from "@/lib/types";
+import { DEFAULT_GOALS, dayKey, load, save } from "@/lib/storage";
+import { burned, finishWorkout, startWorkout } from "@/lib/workouts";
 import DaySummary from "./DaySummary";
 import FoodTab from "./FoodTab";
 import TrainTab from "./TrainTab";
 import ProgressTab from "./ProgressTab";
 
 type Tab = "food" | "train" | "prog";
-export type HevyState = { status: "loading" } | { status: "ok" } | { status: "error"; message: string };
 
 export default function LiftEat() {
   const today = dayKey(new Date());
   const [tab, setTab] = useState<Tab>("food");
   const [days, setDays] = useState<Record<string, FoodEntry[]>>({});
   const [goals, setGoals] = useState<Goals>(DEFAULT_GOALS);
-  const [workouts, setWorkouts] = useState<HevyWorkout[]>([]);
-  const [hevy, setHevy] = useState<HevyState>({ status: "loading" });
+  const [workouts, setWorkouts] = useState<Workout[]>([]);
+  const [active, setActive] = useState<Workout | null>(null);
 
   useEffect(() => {
-    const s = localStore.load();
+    const s = load();
     setDays(s.days);
     setGoals(s.goals);
+    setWorkouts(s.workouts);
+    setActive(s.active);
+    if (s.active) setTab("train");
   }, []);
-
-  const loadHevy = useCallback(async () => {
-    setHevy({ status: "loading" });
-    try {
-      const res = await fetch("/api/hevy/workouts", { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Kon Hevy niet laden.");
-      setWorkouts(data.workouts);
-      setHevy({ status: "ok" });
-    } catch (e) {
-      setHevy({ status: "error", message: e instanceof Error ? e.message : "Kon Hevy niet laden." });
-    }
-  }, []);
-  useEffect(() => {
-    loadHevy();
-  }, [loadHevy]);
 
   const entries = days[today] ?? [];
   const setToday = (next: FoodEntry[]) => {
-    setDays((d) => ({ ...d, [today]: next }));
-    localStore.saveDay(today, next);
+    const d = { ...days, [today]: next };
+    setDays(d);
+    save({ days: d });
   };
   const updateGoals = (g: Goals) => {
     setGoals(g);
-    localStore.saveGoals(g);
+    save({ goals: g });
+  };
+  const updateActive = (w: Workout | null) => {
+    setActive(w);
+    save({ active: w });
+  };
+  const finish = () => {
+    if (!active) return;
+    const done = finishWorkout(active);
+    const next = done.exercises.length ? [...workouts, done] : workouts;
+    setWorkouts(next);
+    setActive(null);
+    save({ workouts: next, active: null });
+  };
+  const remove = (id: string) => {
+    const next = workouts.filter((w) => w.id !== id);
+    setWorkouts(next);
+    save({ workouts: next });
   };
 
   const todayWorkouts = useMemo(
@@ -68,14 +72,14 @@ export default function LiftEat() {
       </header>
       <div className="grid">
         <aside className="side">
-          <DaySummary entries={entries} goals={goals} bonus={bonus} todayWorkouts={todayWorkouts} />
+          <DaySummary entries={entries} goals={goals} bonus={bonus} todayWorkouts={todayWorkouts} active={active} />
         </aside>
         <main>
           <div className="tabs" role="tablist">
             {(
               [
                 ["food", "Voeding"],
-                ["train", "Training"],
+                ["train", active ? "Training ●" : "Training"],
                 ["prog", "Voortgang"],
               ] as const
             ).map(([id, label]) => (
@@ -85,10 +89,21 @@ export default function LiftEat() {
             ))}
           </div>
           {tab === "food" && <FoodTab entries={entries} onChange={setToday} />}
-          {tab === "train" && <TrainTab workouts={workouts} state={hevy} onRefresh={loadHevy} today={today} />}
+          {tab === "train" && (
+            <TrainTab
+              history={workouts}
+              active={active}
+              today={today}
+              onStart={(title) => updateActive(startWorkout(workouts, title))}
+              onChange={updateActive}
+              onFinish={finish}
+              onDiscard={() => updateActive(null)}
+              onDelete={remove}
+            />
+          )}
           {tab === "prog" && <ProgressTab days={days} workouts={workouts} goals={goals} onGoals={updateGoals} />}
           <p className="note">
-            Je voedingslog blijft voorlopig in deze browser. Calorieën van de AI en van training zijn schattingen.
+            Alles blijft voorlopig op dit apparaat. Calorieën van de AI en van training zijn schattingen.
           </p>
         </main>
       </div>
