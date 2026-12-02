@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Workout, WorkoutSet } from "@/lib/types";
 import { EXERCISES } from "@/lib/exercises";
-import { REST_SECONDS, bestWeight, exerciseFrom, minutes, previousSets, volume, workingSets } from "@/lib/workouts";
+import { REST_SECONDS, bestWeight, exerciseFrom, minutes, previousSets, progression, volume, workingSets } from "@/lib/workouts";
 import { fmt, fmt1 } from "./format";
 
 interface Props {
@@ -12,15 +12,23 @@ interface Props {
   onChange: (w: Workout) => void;
   onFinish: () => void;
   onDiscard: () => void;
+  customExercises: string[];
+  onAddCustom: (name: string) => void;
+  onSaveRoutine: (name: string, exercises: string[]) => void;
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-export default function WorkoutLogger({ workout, history, onChange, onFinish, onDiscard }: Props) {
+const CUSTOM = "__custom";
+
+export default function WorkoutLogger({ workout, history, onChange, onFinish, onDiscard, customExercises, onAddCustom, onSaveRoutine }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [restUntil, setRestUntil] = useState<number | null>(null);
   const [newEx, setNewEx] = useState(EXERCISES.Borst[0]);
   const [confirm, setConfirm] = useState<"finish" | "discard" | null>(null);
+  const [customName, setCustomName] = useState("");
+  const [routineName, setRoutineName] = useState<string | null>(null);
+  const [saved, setSaved] = useState("");
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -112,12 +120,35 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
       {workout.exercises.map((e, ei) => {
         const prev = previousSets(history, e.title);
         const best = bestWeight(history, e.title);
+        const tip = progression(history, e.title);
+        const tipApplied = tip?.weight != null && e.sets.filter((s) => s.type !== "warmup" && !s.done).every((s) => s.weight_kg === tip.weight);
         return (
           <div className="ex" key={ei}>
             <div className="woh">
               <b>{e.title}</b>
               <span className="mu small">{best ? `Record ${fmt1(best)} kg` : "Eerste keer"}</span>
             </div>
+            {tip && (
+              <div className="tip">
+                <span>
+                  <span className="mu">Vorige keer {tip.last}.</span> {tip.advice}
+                </span>
+                {tip.weight != null && !tipApplied && (
+                  <button
+                    className="link tip-btn"
+                    onClick={() => onChange({
+                      ...workout,
+                      exercises: workout.exercises.map((x, i) => i !== ei ? x : {
+                        ...x,
+                        sets: x.sets.map((s) => (s.type !== "warmup" && !s.done ? { ...s, weight_kg: tip.weight! } : s)),
+                      }),
+                    })}
+                  >
+                    Gebruik {fmt1(tip.weight)} kg
+                  </button>
+                )}
+              </div>
+            )}
             <div className="scroll">
               <table>
                 <thead>
@@ -181,15 +212,64 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
               {list.map((x) => <option key={x}>{x}</option>)}
             </optgroup>
           ))}
+          {customExercises.length > 0 && (
+            <optgroup label="Eigen oefeningen">
+              {customExercises.map((x) => <option key={x}>{x}</option>)}
+            </optgroup>
+          )}
+          <option value={CUSTOM}>+ Eigen oefening…</option>
         </select>
-        <button
-          className="btn lift"
-          onClick={() => onChange({ ...workout, exercises: [...workout.exercises, exerciseFrom(history, newEx)] })}
-        >
-          + Oefening
-        </button>
+        {newEx === CUSTOM ? (
+          <form
+            className="row"
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              const n = customName.trim().slice(0, 60);
+              if (!n) return;
+              onAddCustom(n);
+              onChange({ ...workout, exercises: [...workout.exercises, exerciseFrom(history, n)] });
+              setCustomName("");
+              setNewEx(n);
+            }}
+          >
+            <input autoFocus value={customName} onChange={(ev) => setCustomName(ev.target.value)} placeholder="Naam, bijv. Hip thrust" aria-label="naam eigen oefening" />
+            <button className="btn lift" disabled={!customName.trim()}>Toevoegen</button>
+          </form>
+        ) : (
+          <button
+            className="btn lift"
+            onClick={() => onChange({ ...workout, exercises: [...workout.exercises, exerciseFrom(history, newEx)] })}
+          >
+            + Oefening
+          </button>
+        )}
+      </div>
+
+      <div className="row" style={{ marginTop: 16 }}>
+        {routineName === null ? (
+          <button className="btn" disabled={!workout.exercises.length} onClick={() => { setRoutineName(workout.title); setSaved(""); }}>
+            Opslaan als schema
+          </button>
+        ) : (
+          <form
+            className="row"
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              const n = routineName.trim().slice(0, 40);
+              if (!n) return;
+              onSaveRoutine(n, workout.exercises.map((x) => x.title));
+              setSaved(`Schema "${n}" opgeslagen. Je vindt het bij Training starten.`);
+              setRoutineName(null);
+            }}
+          >
+            <input autoFocus value={routineName} onChange={(ev) => setRoutineName(ev.target.value)} aria-label="naam schema" placeholder="Naam, bijv. Upper A" />
+            <button className="btn" disabled={!routineName.trim()}>Opslaan</button>
+            <button type="button" className="link" onClick={() => setRoutineName(null)}>Annuleren</button>
+          </form>
+        )}
         <button className="link" onClick={() => setConfirm("discard")}>Training weggooien</button>
       </div>
+      {saved && <div className="msg">{saved}</div>}
     </section>
   );
 }

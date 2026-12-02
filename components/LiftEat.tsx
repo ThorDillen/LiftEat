@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { FoodEntry, Goals, WeightEntry, Workout } from "@/lib/types";
+import type { FoodEntry, Goals, Routine, WeightEntry, Workout } from "@/lib/types";
 import { DEFAULT_GOALS, clearAll, dayKey, load, replaceAll, save, type AppData } from "@/lib/storage";
 import { burned, finishWorkout, startWorkout } from "@/lib/workouts";
 import type { Profile } from "@/lib/calc";
@@ -33,6 +33,8 @@ export default function LiftEat() {
   const [profile, setProfile] = useState<Partial<Profile> | null>(null);
   const [name, setName] = useState("");
   const [weights, setWeights] = useState<WeightEntry[]>([]);
+  const [routines, setRoutines] = useState<Routine[]>([]);
+  const [customExercises, setCustomExercises] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   const apply = (s: AppData) => {
@@ -43,6 +45,8 @@ export default function LiftEat() {
     setProfile(s.profile);
     setName(s.name);
     setWeights(s.weights);
+    setRoutines(s.routines);
+    setCustomExercises(s.customExercises);
   };
 
   useEffect(() => {
@@ -187,11 +191,20 @@ export default function LiftEat() {
               history={workouts}
               active={active}
               today={today}
-              onStart={(title) => updateActive(startWorkout(workouts, title))}
+              onStart={(title, plan) => updateActive(startWorkout(workouts, title, plan))}
               onChange={updateActive}
               onFinish={finish}
               onDiscard={() => updateActive(null)}
               onDelete={remove}
+              routines={routines}
+              onRoutines={(r) => { setRoutines(r); save({ routines: r }); }}
+              customExercises={customExercises}
+              onAddCustom={(n) => {
+                if (customExercises.includes(n)) return;
+                const next = [...customExercises, n];
+                setCustomExercises(next);
+                save({ customExercises: next });
+              }}
             />
           )}
           {tab === "account" && (

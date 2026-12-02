@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import type { Workout } from "@/lib/types";
+import type { Routine, Workout } from "@/lib/types";
 import { ROUTINES } from "@/lib/exercises";
-import { burned, minutes, personalRecords, topSet, volume, workingSets } from "@/lib/workouts";
+import { burned, minutes, newId, personalRecords, topSet, volume, workingSets } from "@/lib/workouts";
 import { dayKey } from "@/lib/storage";
 import WorkoutLogger from "./WorkoutLogger";
 import { fmt, fmt1 } from "./format";
@@ -12,36 +12,74 @@ interface Props {
   history: Workout[];
   active: Workout | null;
   today: string;
-  onStart: (title: string) => void;
+  onStart: (title: string, plan?: string[]) => void;
   onChange: (w: Workout) => void;
   onFinish: () => void;
   onDiscard: () => void;
   onDelete: (id: string) => void;
+  routines: Routine[];
+  onRoutines: (r: Routine[]) => void;
+  customExercises: string[];
+  onAddCustom: (name: string) => void;
 }
 
-export default function TrainTab({ history, active, today, onStart, onChange, onFinish, onDiscard, onDelete }: Props) {
+export default function TrainTab({
+  history, active, today, onStart, onChange, onFinish, onDiscard, onDelete, routines, onRoutines, customExercises, onAddCustom,
+}: Props) {
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
 
   if (active) {
-    return <WorkoutLogger workout={active} history={history} onChange={onChange} onFinish={onFinish} onDiscard={onDiscard} />;
+    return (
+      <WorkoutLogger
+        workout={active} history={history} onChange={onChange} onFinish={onFinish} onDiscard={onDiscard}
+        customExercises={customExercises} onAddCustom={onAddCustom}
+        onSaveRoutine={(name, exercises) => {
+          // Same name replaces the old plan.
+          const rest = routines.filter((r) => r.name.toLowerCase() !== name.toLowerCase());
+          onRoutines([...rest, { id: newId(), name, exercises }]);
+        }}
+      />
+    );
   }
 
   const prs = personalRecords(history);
   const recent = [...history].sort((a, b) => b.start_time.localeCompare(a.start_time));
-  const lastTitles = [...new Set(recent.map((w) => w.title))].filter((t) => !(t in ROUTINES)).slice(0, 3);
+  const own = new Set(routines.map((r) => r.name));
+  const lastTitles = [...new Set(recent.map((w) => w.title))].filter((t) => !(t in ROUTINES) && !own.has(t)).slice(0, 3);
 
   return (
     <section>
       <div className="card">
         <h2>Training starten</h2>
-        <div className="row">
+        {routines.length > 0 && (
+          <>
+            <div className="woh" style={{ marginBottom: 6 }}>
+              <span className="mu small">Je eigen schema&apos;s</span>
+              <button className="link" style={{ padding: 0 }} onClick={() => setEditing(!editing)}>{editing ? "Klaar" : "Bewerken"}</button>
+            </div>
+            <div className="row" style={{ marginBottom: 12 }}>
+              {routines.map((r) =>
+                editing ? (
+                  <button key={r.id} className="btn chip-del" onClick={() => onRoutines(routines.filter((x) => x.id !== r.id))} aria-label={`verwijder schema ${r.name}`}>
+                    {r.name} <span aria-hidden="true">✕</span>
+                  </button>
+                ) : (
+                  <button key={r.id} className="btn lift" onClick={() => onStart(r.name, r.exercises)} title={r.exercises.join(", ")}>{r.name}</button>
+                ),
+              )}
+            </div>
+            <span className="mu small">Standaard</span>
+          </>
+        )}
+        <div className="row" style={{ marginTop: routines.length ? 6 : 0 }}>
           {[...Object.keys(ROUTINES), ...lastTitles].map((t, i) => (
-            <button key={t} className={`btn ${i === 0 ? "lift" : ""}`} onClick={() => onStart(t)}>{t}</button>
+            <button key={t} className={`btn ${i === 0 && !routines.length ? "lift" : ""}`} onClick={() => onStart(t)}>{t}</button>
           ))}
           <button className="btn" onClick={() => onStart("Training")}>Lege training</button>
         </div>
         <p className="mu small" style={{ margin: "10px 0 0" }}>
-          Je gewichten van de vorige keer staan al ingevuld.
+          Je gewichten van de vorige keer staan al ingevuld. Sla een training op als schema om hem hier terug te zien.
         </p>
       </div>
 

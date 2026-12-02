@@ -66,10 +66,49 @@ export function exerciseFrom(history: Workout[], title: string): WorkoutExercise
   return { title, sets };
 }
 
-/** Start a workout from a routine name, the last workout with that title, or empty. */
-export function startWorkout(history: Workout[], title: string): Workout {
+export interface Progression {
+  /** Last time's working sets, e.g. "3× 80 kg × 8". */
+  last: string;
+  /** What to try now. */
+  advice: string;
+  /** Suggested weight for this session, when it should go up. */
+  weight: number | null;
+}
+
+/** Small muscles and dumbbell moves go up in smaller steps. */
+const smallStep = (title: string) => /curl|raise|extension|fly|pushdown|face pull|lateral|calf/i.test(title);
+
+/**
+ * Double progression: if every working set last time reached the reps of the
+ * first working set, add weight; otherwise keep the weight and add reps.
+ */
+export function progression(history: Workout[], title: string): Progression | null {
+  // The latest finished workout with working sets for this exercise (warm-ups alone don't count).
+  let sets: WorkoutSet[] = [];
+  for (const w of [...history].sort((a, b) => b.start_time.localeCompare(a.start_time))) {
+    const e = w.exercises.find((x) => x.title === title);
+    sets = e?.sets.filter((s) => s.done && s.type !== "warmup") ?? [];
+    if (sets.length) break;
+  }
+  if (!sets.length) return null;
+  const top = sets.reduce((b, s) => (s.weight_kg > b.weight_kg ? s : b), sets[0]);
+  const target = sets[0].reps;
+  const allHit = sets.every((s) => s.reps >= target && s.weight_kg >= sets[0].weight_kg);
+  const fmt = (v: number) => (Math.round(v * 10) / 10).toLocaleString("nl-NL");
+  const last = top.weight_kg ? `${sets.length}× ${fmt(top.weight_kg)} kg × ${target}` : `${sets.length}× ${target} herhalingen`;
+
+  if (!top.weight_kg) return { last, advice: `Probeer ${target + 1} herhalingen per set.`, weight: null };
+  if (allHit) {
+    const next = top.weight_kg + (smallStep(title) ? 1 : 2.5);
+    return { last, advice: `Alle sets gelukt: probeer ${fmt(next)} kg.`, weight: next };
+  }
+  return { last, advice: `Zelfde gewicht, probeer in elke set ${target} herhalingen te halen.`, weight: null };
+}
+
+/** Start a workout from a saved plan, a built-in routine, the last workout with that title, or empty. */
+export function startWorkout(history: Workout[], title: string, plan?: string[]): Workout {
   const last = [...history].sort((a, b) => b.start_time.localeCompare(a.start_time)).find((w) => w.title === title);
-  const names = last ? last.exercises.map((e) => e.title) : (ROUTINES[title] ?? []);
+  const names = plan ?? (last ? last.exercises.map((e) => e.title) : (ROUTINES[title] ?? []));
   return {
     id: newId(),
     title,

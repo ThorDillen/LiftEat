@@ -65,3 +65,10 @@ export interface WeightEntry {
   date: string;
   kg: number;
 }
+
+/** A saved workout plan: a name and its exercises in order. */
+export interface Routine {
+  id: string;
+  name: string;
+  exercises: string[];
+}
