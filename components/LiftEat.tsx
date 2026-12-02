@@ -2,15 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { FoodEntry, Goals, Workout } from "@/lib/types";
-import { DEFAULT_GOALS, dayKey, load, save } from "@/lib/storage";
+import { DEFAULT_GOALS, clearAll, dayKey, load, replaceAll, save, type AppData } from "@/lib/storage";
 import { burned, finishWorkout, startWorkout } from "@/lib/workouts";
 import type { Profile } from "@/lib/calc";
 import DaySummary from "./DaySummary";
 import FoodTab from "./FoodTab";
 import TrainTab from "./TrainTab";
 import ProgressTab from "./ProgressTab";
+import Account from "./Account";
 
-type Tab = "food" | "train" | "prog";
+type Tab = "food" | "train" | "prog" | "account";
 
 export default function LiftEat() {
   const today = dayKey(new Date());
@@ -20,15 +21,21 @@ export default function LiftEat() {
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [active, setActive] = useState<Workout | null>(null);
   const [profile, setProfile] = useState<Partial<Profile> | null>(null);
+  const [name, setName] = useState("");
   const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => {
-    const s = load();
+  const apply = (s: AppData) => {
     setDays(s.days);
     setGoals(s.goals);
     setWorkouts(s.workouts);
     setActive(s.active);
     setProfile(s.profile);
+    setName(s.name);
+  };
+
+  useEffect(() => {
+    const s = load();
+    apply(s);
     setLoaded(true);
     if (s.active) setTab("train");
   }, []);
@@ -76,8 +83,22 @@ export default function LiftEat() {
     <div className="wrap">
       <header>
         <h1>Lift &amp; Eet</h1>
-        <div className="mu">
-          {new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" })}
+        <div className="row" style={{ gap: 12 }}>
+          <div className="mu date">
+            {new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" })}
+          </div>
+          <button
+            className={`avatar${tab === "account" ? " on" : ""}`}
+            aria-label="Account" title="Account"
+            onClick={() => setTab(tab === "account" ? "food" : "account")}
+          >
+            {name.trim().charAt(0).toUpperCase() || (
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" fill="currentColor" />
+                <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor" />
+              </svg>
+            )}
+          </button>
         </div>
       </header>
       <div className="grid">
@@ -115,6 +136,15 @@ export default function LiftEat() {
               onFinish={finish}
               onDiscard={() => updateActive(null)}
               onDelete={remove}
+            />
+          )}
+          {tab === "account" && (
+            <Account
+              name={name} profile={profile} goals={goals} days={days} workouts={workouts}
+              onName={(n) => { setName(n); save({ name: n }); }}
+              onEditProfile={() => setTab("prog")}
+              onRestore={(d) => { replaceAll(d); apply(d); }}
+              onClear={() => { clearAll(); apply(load()); }}
             />
           )}
           {tab === "prog" && <ProgressTab

@@ -17,10 +17,12 @@ export interface AppData {
   active: Workout | null;
   /** Body data and aim used by the calorie calculator. */
   profile: Partial<Profile> | null;
+  /** Display name shown on the account screen. */
+  name: string;
 }
 
 export const DEFAULT_GOALS: Goals = { kcal: 2400, protein: 160, carbs: 260, fat: 75 };
-const EMPTY: AppData = { days: {}, goals: DEFAULT_GOALS, workouts: [], active: null, profile: null };
+const EMPTY: AppData = { days: {}, goals: DEFAULT_GOALS, workouts: [], active: null, profile: null, name: "" };
 
 const KEY = "lifteat:v1";
 
@@ -35,6 +37,7 @@ export function load(): AppData {
         workouts: Array.isArray(s.workouts) ? s.workouts : [],
         active: s.active ?? null,
         profile: s.profile ?? null,
+        name: typeof s.name === "string" ? s.name : "",
       };
     }
   } catch {
@@ -48,6 +51,42 @@ export function save(patch: Partial<AppData>) {
     localStorage.setItem(KEY, JSON.stringify({ ...load(), ...patch }));
   } catch {
     // Storage full or blocked: keep working in memory.
+  }
+}
+
+/** The full data set as a JSON file the person can keep as a backup. */
+export function exportBackup(): string {
+  return JSON.stringify({ app: "lifteat", version: 1, exportedAt: new Date().toISOString(), data: load() }, null, 2);
+}
+
+/** Validate a backup file; returns null when it is not a Lift & Eet backup. */
+export function parseBackup(text: string): AppData | null {
+  try {
+    const f = JSON.parse(text);
+    const d = f?.app === "lifteat" ? f.data : null;
+    if (!d || typeof d !== "object" || typeof d.days !== "object" || !Array.isArray(d.workouts)) return null;
+    return {
+      days: d.days,
+      goals: { ...DEFAULT_GOALS, ...d.goals },
+      workouts: d.workouts,
+      active: d.active ?? null,
+      profile: d.profile ?? null,
+      name: typeof d.name === "string" ? d.name : "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function replaceAll(data: AppData) {
+  save(data);
+}
+
+export function clearAll() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Nothing stored.
   }
 }
 

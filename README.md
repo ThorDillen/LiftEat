@@ -10,6 +10,7 @@ Eén gratis app voor je krachttraining én je voeding. Log je sets zoals in een 
 - **Koppeling:** op een dag waarop je getraind hebt krijg je extra kcal (schatting: 5 kcal per trainingsminuut, 60% daarvan als koolhydraten).
 - **Calorieën berekenen:** vul je gewicht (kg of lbs), lengte (cm of inch), leeftijd, geslacht en hoe vaak je per week naar de gym gaat in, en kies bulken, gelijk blijven, cutten of vet verliezen. De app rekent je gemiddelde calorieën en eiwit, koolhydraten en vet per dag uit (Mifflin-St Jeor). Als doel bewaart hij een rustdag-waarde; op dagen dat je een training logt komen die calorieën erbij, zodat je week op het gemiddelde uitkomt.
 - **Voortgang:** een week met gegeten calorieën naast je tilvolume.
+- **Account:** via de knop rechtsboven: je naam, je gegevens en doel, statistieken, een back-up downloaden of terugzetten (om naar een ander apparaat over te stappen) en alles wissen.
 - **PWA:** op je telefoon kun je hem via "Zet op beginscherm" als app gebruiken.
 
 ## Starten
@@ -57,7 +58,7 @@ app/
   api/analyze/route.ts     foto/beschrijving → voedingswaarden (Claude, optioneel)
   manifest.ts              PWA-manifest
 components/                LiftEat (hoofdscherm), DaySummary, FoodTab, AddFood, BarcodeScanner,
-                           PhotoAI, TrainTab, WorkoutLogger, ProgressTab
+                           PhotoAI, TrainTab, WorkoutLogger, ProgressTab, GoalCalculator, Account
 lib/
   storage.ts               opslag van je log en trainingen (nu: localStorage)
   workouts.ts              trainingen starten/afronden, volume, kcal, PR's
