@@ -3,8 +3,8 @@
 import { useState } from "react";
 import type { Goals } from "@/lib/types";
 import {
-  ACTIVITY, AIMS, goalsFor, validProfile, weeklyChangeKg,
-  type Activity, type Aim, type Profile, type Sex,
+  AIMS, CM_PER_INCH, GYM_DAYS, GYM_DAYS_ORDER, KG_PER_LB, TYPICAL_WORKOUT_KCAL, calculate, validProfile, weeklyChangeKg,
+  type Aim, type HeightUnit, type Profile, type Sex, type WeightUnit,
 } from "@/lib/calc";
 import { fmt, fmt1 } from "./format";
 
@@ -14,48 +14,115 @@ interface Props {
   onSave: (profile: Profile, goals: Goals) => void;
 }
 
+/** Metric value → text in the chosen unit (one decimal at most). */
+const show = (metric: number | undefined, factor: number) =>
+  metric === undefined ? "" : String(Math.round((metric / factor) * 10) / 10);
+
+/** Parse "72,5" or "72.5"; undefined when empty or not a number. */
+const parse = (text: string) => {
+  const v = parseFloat(text.replace(",", "."));
+  return Number.isFinite(v) ? v : undefined;
+};
+
+function UnitToggle<T extends string>({ value, options, onChange, label }: {
+  value: T; options: T[]; onChange: (v: T) => void; label: string;
+}) {
+  return (
+    <div className="seg small-seg" role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button key={o} role="radio" aria-checked={value === o} onClick={() => onChange(o)}>{o}</button>
+      ))}
+    </div>
+  );
+}
+
 export default function GoalCalculator({ profile, goals, onSave }: Props) {
-  const [p, setP] = useState<Partial<Profile>>(profile ?? { sex: "man", activity: "licht", aim: "gelijk" });
+  const [p, setP] = useState<Partial<Profile>>({ sex: "man", gymDays: "3-4", aim: "gelijk", ...profile });
+  const wUnit: WeightUnit = p.weightUnit ?? "kg";
+  const hUnit: HeightUnit = p.heightUnit ?? "cm";
+  const wFactor = wUnit === "kg" ? 1 : KG_PER_LB;
+  const hFactor = hUnit === "cm" ? 1 : CM_PER_INCH;
+  // Keep what the person typed, so "72," is not reformatted mid-typing.
+  const [wText, setWText] = useState(show(p.weightKg, wFactor));
+  const [hText, setHText] = useState(show(p.heightCm, hFactor));
   const [saved, setSaved] = useState(false);
+
   const set = (patch: Partial<Profile>) => {
-    setP({ ...p, ...patch });
+    setP((cur) => ({ ...cur, ...patch }));
     setSaved(false);
   };
-  const ok = validProfile(p);
-  const result = ok ? goalsFor(p) : null;
-  const change = ok ? weeklyChangeKg(p) : 0;
-  const isCurrent =
-    result && result.kcal === goals.kcal && result.protein === goals.protein && result.carbs === goals.carbs && result.fat === goals.fat;
+  const switchWeight = (u: WeightUnit) => {
+    set({ weightUnit: u });
+    setWText(show(p.weightKg, u === "kg" ? 1 : KG_PER_LB));
+  };
+  const switchHeight = (u: HeightUnit) => {
+    set({ heightUnit: u });
+    setHText(show(p.heightCm, u === "cm" ? 1 : CM_PER_INCH));
+  };
 
-  const numberField = (key: "weightKg" | "heightCm" | "age", label: string, unit: string) => (
-    <label className="field">
-      <span>{label}</span>
-      <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
-        <input
-          type="number" inputMode="decimal" value={p[key] ?? ""} style={{ width: 90 }}
-          onChange={(e) => set({ [key]: e.target.value === "" ? undefined : +e.target.value })}
-        />
-        <span className="mu">{unit}</span>
-      </span>
-    </label>
-  );
+  const ok = validProfile(p);
+  const result = ok ? calculate(p) : null;
+  const change = ok ? weeklyChangeKg(p) : 0;
+  const r = result?.restDay;
+  const isCurrent = r && r.kcal === goals.kcal && r.protein === goals.protein && r.carbs === goals.carbs && r.fat === goals.fat;
+  const trains = p.gymDays && p.gymDays !== "0";
 
   return (
     <div className="card">
       <h2>Je dagelijkse calorieën berekenen</h2>
       <div className="fields">
-        {numberField("weightKg", "Gewicht", "kg")}
-        {numberField("heightCm", "Lengte", "cm")}
-        {numberField("age", "Leeftijd", "jaar")}
+        <label className="field">
+          <span>Gewicht</span>
+          <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+            <input
+              type="text" inputMode="decimal" value={wText} style={{ width: 80 }} aria-label={`gewicht in ${wUnit}`}
+              onChange={(e) => {
+                setWText(e.target.value);
+                const v = parse(e.target.value);
+                set({ weightKg: v === undefined ? undefined : v * wFactor });
+              }}
+            />
+            <UnitToggle label="eenheid gewicht" value={wUnit} options={["kg", "lbs"] as WeightUnit[]} onChange={switchWeight} />
+          </span>
+        </label>
+        <label className="field">
+          <span>Lengte</span>
+          <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+            <input
+              type="text" inputMode="decimal" value={hText} style={{ width: 80 }} aria-label={`lengte in ${hUnit}`}
+              onChange={(e) => {
+                setHText(e.target.value);
+                const v = parse(e.target.value);
+                set({ heightCm: v === undefined ? undefined : v * hFactor });
+              }}
+            />
+            <UnitToggle label="eenheid lengte" value={hUnit} options={["cm", "inch"] as HeightUnit[]} onChange={switchHeight} />
+          </span>
+        </label>
+        <label className="field">
+          <span>Leeftijd</span>
+          <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+            <input
+              type="number" inputMode="numeric" value={p.age ?? ""} style={{ width: 80 }}
+              onChange={(e) => set({ age: e.target.value === "" ? undefined : +e.target.value })}
+            />
+            <span className="mu">jaar</span>
+          </span>
+        </label>
         <div className="field">
           <span>Geslacht</span>
-          <div className="seg" role="radiogroup" aria-label="geslacht">
-            {(["man", "vrouw"] as Sex[]).map((s) => (
-              <button key={s} role="radio" aria-checked={p.sex === s} onClick={() => set({ sex: s })}>
-                {s === "man" ? "Man" : "Vrouw"}
-              </button>
-            ))}
-          </div>
+          <UnitToggle label="geslacht" value={p.sex ?? "man"} options={["man", "vrouw"] as Sex[]} onChange={(s) => set({ sex: s })} />
+        </div>
+      </div>
+
+      <div className="field" style={{ marginTop: 14 }}>
+        <span>Hoe vaak per week ga je naar de gym?</span>
+        <div className="seg wide-seg" role="radiogroup" aria-label="gym per week">
+          {GYM_DAYS_ORDER.map((g) => (
+            <button key={g} role="radio" aria-checked={p.gymDays === g} onClick={() => set({ gymDays: g })}>
+              {GYM_DAYS[g].label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -71,33 +138,27 @@ export default function GoalCalculator({ profile, goals, onSave }: Props) {
         </div>
       </div>
 
-      <div className="field" style={{ marginTop: 14 }}>
-        <span>Hoe actief ben je buiten de sportschool?</span>
-        <div className="options">
-          {(Object.keys(ACTIVITY) as Activity[]).map((a) => (
-            <button key={a} className="option" aria-pressed={p.activity === a} onClick={() => set({ activity: a })}>
-              <b>{ACTIVITY[a].label}</b>
-              <span className="mu small">{ACTIVITY[a].hint}</span>
-            </button>
-          ))}
-        </div>
-        <span className="mu small">Je trainingen tellen de app apart mee: op trainingsdagen krijg je er calorieën bij.</span>
-      </div>
-
-      {result ? (
+      {result && r ? (
         <div className="calc-result">
           <div className="calc-big">
-            <b>{fmt(result.kcal)}</b> kcal per dag
+            <b>{fmt(result.average.kcal)}</b> kcal per dag gemiddeld
           </div>
           <div className="calc-macros">
-            <span><b>{result.protein} g</b> eiwit</span>
-            <span><b>{result.carbs} g</b> koolhydraten</span>
-            <span><b>{result.fat} g</b> vet</span>
+            <span><b>{result.average.protein} g</b> eiwit</span>
+            <span><b>{result.average.carbs} g</b> koolhydraten</span>
+            <span><b>{result.average.fat} g</b> vet</span>
           </div>
+          {trains && (
+            <div className="calc-split">
+              <span>Rustdag <b>{fmt(r.kcal)} kcal</b></span>
+              <span>Trainingsdag ± <b>{fmt(result.trainingDayKcal)} kcal</b></span>
+            </div>
+          )}
           <p className="mu small" style={{ margin: "8px 0 0" }}>
-            Je verbruik zonder training is ongeveer {fmt(result.maintenance)} kcal.{" "}
+            {trains &&
+              `Op dagen dat je een training logt, komen de calorieën van die training erbij (± ${fmt(TYPICAL_WORKOUT_KCAL)} kcal voor 75 minuten). `}
             {change === 0
-              ? "Je eet precies dat, dus je gewicht blijft gelijk."
+              ? "Zo blijft je gewicht gelijk."
               : `Verwacht: ${change > 0 ? "+" : "−"}${fmt1(Math.abs(change))} kg per week.`}{" "}
             Dit is een schatting: kijk na 2–3 weken naar je gewicht en stel bij.
           </p>
@@ -106,8 +167,7 @@ export default function GoalCalculator({ profile, goals, onSave }: Props) {
               className="btn food" disabled={!!isCurrent}
               onClick={() => {
                 if (!validProfile(p)) return;
-                const { kcal, protein, carbs, fat } = result;
-                onSave(p, { kcal, protein, carbs, fat });
+                onSave(p, r);
                 setSaved(true);
               }}
             >
@@ -117,7 +177,10 @@ export default function GoalCalculator({ profile, goals, onSave }: Props) {
           </div>
         </div>
       ) : (
-        <div className="msg">Vul je gewicht (30–300 kg), lengte (120–230 cm) en leeftijd (14–100) in.</div>
+        <div className="msg">
+          Vul je gewicht, lengte en leeftijd in.
+          <span className="mu small"> (gewicht 30–300 kg, lengte 120–230 cm, leeftijd 14–100)</span>
+        </div>
       )}
     </div>
   );

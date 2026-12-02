@@ -147,3 +147,7 @@ input[type="search"] { min-height: 44px; }
 .calc-big b { font-size: 36px; font-weight: 800; letter-spacing: -0.02em; margin-right: 4px; }
 .calc-macros { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 15px; margin-top: 4px; }
 .setup { display: grid; gap: 4px; width: 100%; margin-top: 12px; text-align: left; border: 1px dashed var(--food); background: color-mix(in srgb, var(--food) 6%, var(--bg)); color: var(--ink); font: inherit; border-radius: 14px; padding: 12px 14px; cursor: pointer; }
+.small-seg button { padding: 6px 10px; min-height: 36px; }
+.wide-seg { display: flex; }
+.wide-seg button { flex: 1; min-width: 0; padding-inline: 4px; }
+.calc-split { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ln); font-size: 15px; }
