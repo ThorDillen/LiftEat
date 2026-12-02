@@ -14,6 +14,7 @@ Eén gratis app voor je krachttraining én je voeding. Log je sets zoals in een 
 - **Eerdere dagen:** met ‹ › boven de ring blader je naar eerdere dagen om te bekijken of alsnog eten toe te voegen. Een lege maaltijd kun je in één tik kopiëren van de dag ervoor ("Zelfde als gisteren").
 - **Gewicht:** log je gewicht, zie je lijn over 90 dagen en je tempo per week met advies. Verandert je gewicht, dan past de app je dagdoel automatisch aan.
 - **Voortgang:** een week met gegeten calorieën naast je tilvolume.
+- **Weergave:** donker (standaard), licht of automatisch (volgt je telefoon), te kiezen in Account.
 - **Account:** via de knop rechtsboven: je account (Supabase) met automatische synchronisatie tussen je apparaten en uitloggen. Wachtwoord vergeten kan vanaf de inlogpagina. Verder je naam, je gegevens en doel, statistieken, een back-up downloaden of terugzetten en alles wissen.
 - **PWA en offline:** op je telefoon kun je hem via "Zet op beginscherm" als app gebruiken. Een service worker (`public/sw.js`) bewaart de app, zodat hij ook zonder internet opent; trainingen, water en eigen producten werken offline en synchroniseren zodra je weer online bent.
 

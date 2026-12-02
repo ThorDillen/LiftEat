@@ -66,8 +66,8 @@ export default function DaySummary({ entries, goals, bonus, todayWorkouts, activ
       </div>
       <div className="legend">
         <div><b>{fmt(budget)}</b><span className="mu small">doel</span></div>
-        <div><b style={{ color: "var(--food)" }}>{fmt(t.kcal)}</b><span className="mu small">gegeten</span></div>
-        <div><b style={{ color: "var(--lift)" }}>{fmt(bonus)}</b><span className="mu small">training</span></div>
+        <div><b style={{ color: "var(--food-ink)" }}>{fmt(t.kcal)}</b><span className="mu small">gegeten</span></div>
+        <div><b style={{ color: "var(--lift-ink)" }}>{fmt(bonus)}</b><span className="mu small">training</span></div>
       </div>
       {macros.map(([label, value, goal, color]) => (
         <div className="mac" key={label}>

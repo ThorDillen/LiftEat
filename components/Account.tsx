@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { getTheme, setTheme, type Theme } from "@/lib/theme";
 import type { FoodEntry, Goals, Workout } from "@/lib/types";
 import { AIMS, CM_PER_INCH, GYM_DAYS, KG_PER_LB, validProfile, type Profile } from "@/lib/calc";
 import { exportBackup, parseBackup, type AppData } from "@/lib/storage";
@@ -28,6 +29,8 @@ export default function Account({ name, profile, goals, days, workouts, onName, 
   const [pending, setPending] = useState<AppData | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const [theme, setThemeState] = useState<Theme>("dark");
+  useEffect(() => setThemeState(getTheme()), []);
 
   const loggedDays = Object.values(days).filter((d) => d.length).length;
   const firstDate = [...Object.keys(days).filter((k) => days[k].length), ...workouts.map((w) => w.start_time.slice(0, 10))].sort()[0];
@@ -137,6 +140,16 @@ export default function Account({ name, profile, goals, days, workouts, onName, 
       </div>
 
       <AccountSync user={user} status={syncStatus} />
+
+      <div className="card">
+        <h2>Weergave</h2>
+        <div className="seg auth-seg" role="radiogroup" aria-label="thema">
+          {([["dark", "Donker"], ["light", "Licht"], ["auto", "Automatisch"]] as const).map(([t, label]) => (
+            <button key={t} role="radio" aria-checked={theme === t} onClick={() => { setTheme(t); setThemeState(t); }}>{label}</button>
+          ))}
+        </div>
+        <p className="mu small" style={{ margin: "8px 0 0" }}>Automatisch volgt de instelling van je telefoon. Dit geldt per apparaat.</p>
+      </div>
 
       <div className="card danger">
         <h2>Alles wissen</h2>
