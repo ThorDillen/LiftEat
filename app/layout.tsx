@@ -7,7 +7,7 @@ const archivo = Archivo({ subsets: ["latin"], weight: ["400", "600", "800"], dis
 export const metadata: Metadata = {
   title: "Lift & Eet",
   description: "Je krachttraining en je voeding in één app.",
-  appleWebApp: { capable: true, title: "Lift & Eet", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Lift & Eet", statusBarStyle: "black-translucent" },
   icons: { icon: "/icon.svg", apple: "/icon.svg" },
 };
 
@@ -15,10 +15,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#111312" },
-  ],
+  themeColor: "#0d0f11",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
