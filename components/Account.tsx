@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import type { FoodEntry, Goals, Workout } from "@/lib/types";
 import { AIMS, CM_PER_INCH, GYM_DAYS, KG_PER_LB, validProfile, type Profile } from "@/lib/calc";
 import { exportBackup, parseBackup, type AppData } from "@/lib/storage";
+import AccountSync, { type SignedInUser } from "./AccountSync";
+import type { SyncStatus } from "@/lib/sync";
 import { fmt, fmt1 } from "./format";
 
 interface Props {
@@ -16,9 +18,11 @@ interface Props {
   onEditProfile: () => void;
   onRestore: (data: AppData) => void;
   onClear: () => void;
+  user: SignedInUser | null;
+  syncStatus: SyncStatus | null;
 }
 
-export default function Account({ name, profile, goals, days, workouts, onName, onEditProfile, onRestore, onClear }: Props) {
+export default function Account({ name, profile, goals, days, workouts, onName, onEditProfile, onRestore, onClear, user, syncStatus }: Props) {
   const [draft, setDraft] = useState(name);
   const [msg, setMsg] = useState("");
   const [pending, setPending] = useState<AppData | null>(null);
@@ -109,7 +113,7 @@ export default function Account({ name, profile, goals, days, workouts, onName, 
       <div className="card">
         <h2>Back-up</h2>
         <p className="mu" style={{ marginTop: -4 }}>
-          Je gegevens staan alleen op dit apparaat. Met een back-up zet je ze over naar een ander apparaat, of bewaar je ze veilig.
+          Download een back-up om je gegevens veilig te bewaren of zonder account naar een ander apparaat over te zetten.
         </p>
         <div className="row">
           <button className="btn food" onClick={download}>Back-up downloaden</button>
@@ -132,18 +136,16 @@ export default function Account({ name, profile, goals, days, workouts, onName, 
         )}
       </div>
 
-      <div className="card">
-        <h2>Inloggen en synchroniseren</h2>
-        <p className="mu" style={{ margin: 0 }}>
-          Binnenkort: met een account zie je op je telefoon en laptop dezelfde gegevens. Tot die tijd kun je de back-up gebruiken.
-        </p>
-      </div>
+      <AccountSync user={user} status={syncStatus} />
 
       <div className="card danger">
         <h2>Alles wissen</h2>
         {confirmClear ? (
           <div className="confirm">
-            <span>Weet je het zeker? Al je trainingen, eten en doelen op dit apparaat worden verwijderd. Download eerst een back-up als je die wilt houden.</span>
+            <span>
+              Weet je het zeker? Al je trainingen, eten en doelen worden verwijderd{user ? ", ook uit je account" : " van dit apparaat"}.
+              Download eerst een back-up als je die wilt houden.
+            </span>
             <span className="row">
               <button className="btn lift" onClick={() => { onClear(); setConfirmClear(false); setDraft(""); setMsg("Alles is gewist."); }}>Ja, alles wissen</button>
               <button className="link" onClick={() => setConfirmClear(false)}>Annuleren</button>

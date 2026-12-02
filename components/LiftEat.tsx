@@ -10,6 +10,9 @@ import FoodTab from "./FoodTab";
 import TrainTab from "./TrainTab";
 import ProgressTab from "./ProgressTab";
 import Account from "./Account";
+import type { SignedInUser } from "./AccountSync";
+import { supabase } from "@/lib/supabase";
+import { startSync, type SyncStatus } from "@/lib/sync";
 
 type Tab = "food" | "train" | "prog" | "account";
 
@@ -39,6 +42,27 @@ export default function LiftEat() {
     setLoaded(true);
     if (s.active) setTab("train");
   }, []);
+
+  // Account: follow the sign-in state, and sync while signed in.
+  const [user, setUser] = useState<SignedInUser | null>(null);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
+  useEffect(() => {
+    const sb = supabase();
+    if (!sb) return;
+    const toUser = (u: { id: string; email?: string } | null | undefined) => (u ? { id: u.id, email: u.email ?? "" } : null);
+    sb.auth.getSession().then(({ data }) => setUser(toUser(data.session?.user)));
+    const { data } = sb.auth.onAuthStateChange((_event, session) => setUser(toUser(session?.user)));
+    return () => data.subscription.unsubscribe();
+  }, []);
+  const userId = user?.id;
+  useEffect(() => {
+    const sb = supabase();
+    if (!sb || !userId) {
+      setSyncStatus(null);
+      return;
+    }
+    return startSync(sb, userId, apply, setSyncStatus);
+  }, [userId]);
 
   const entries = days[today] ?? [];
   const setToday = (next: FoodEntry[]) => {
@@ -145,6 +169,7 @@ export default function LiftEat() {
               onEditProfile={() => setTab("prog")}
               onRestore={(d) => { replaceAll(d); apply(d); }}
               onClear={() => { clearAll(); apply(load()); }}
+              user={user} syncStatus={syncStatus}
             />
           )}
           {tab === "prog" && <ProgressTab
