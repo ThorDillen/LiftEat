@@ -58,3 +58,10 @@ export interface Workout {
   end_time: string;
   exercises: WorkoutExercise[];
 }
+
+/** One weigh-in. */
+export interface WeightEntry {
+  /** YYYY-MM-DD */
+  date: string;
+  kg: number;
+}

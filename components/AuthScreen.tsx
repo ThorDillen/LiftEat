@@ -17,7 +17,7 @@ const authMessage = (e: AuthError) => (e.code && ERRORS[e.code]) || "Dat lukte n
 
 /** First screen when signed out: sign in, or create an account. */
 export default function AuthScreen({ sb }: { sb: SupabaseClient }) {
-  const [mode, setMode] = useState<"register" | "login">("register");
+  const [mode, setMode] = useState<"register" | "login" | "forgot">("register");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -29,6 +29,13 @@ export default function AuthScreen({ sb }: { sb: SupabaseClient }) {
     setBusy(true);
     setMsg("");
     const addr = email.trim();
+    if (mode === "forgot") {
+      const { error } = await sb.auth.resetPasswordForEmail(addr, { redirectTo: window.location.origin });
+      setBusy(false);
+      if (error) return setMsg(authMessage(error));
+      setMsg(`Als er een account bestaat voor ${addr}, krijg je een mail met een link om een nieuw wachtwoord in te stellen.`);
+      return;
+    }
     const { data, error } =
       mode === "login"
         ? await sb.auth.signInWithPassword({ email: addr, password })
@@ -67,27 +74,41 @@ export default function AuthScreen({ sb }: { sb: SupabaseClient }) {
           </div>
         ) : (
           <div className="card" style={{ marginTop: 24 }}>
+            {mode === "forgot" ? (
+              <h2 style={{ marginBottom: 4 }}>Wachtwoord vergeten</h2>
+            ) : (
             <div className="seg auth-seg" role="tablist">
               <button role="tab" aria-checked={mode === "register"} onClick={() => { setMode("register"); setMsg(""); }}>Account maken</button>
               <button role="tab" aria-checked={mode === "login"} onClick={() => { setMode("login"); setMsg(""); }}>Inloggen</button>
             </div>
+            )}
             <form className="login" onSubmit={submit} style={{ marginTop: 16, maxWidth: "none" }}>
               <label className="field">
                 <span>E-mail</span>
                 <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
               </label>
-              <label className="field">
+              {mode !== "forgot" && <label className="field">
                 <span>Wachtwoord</span>
                 <input
                   type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)}
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
                 />
                 {mode === "register" && <span className="mu small">Minstens 8 tekens.</span>}
-              </label>
+              </label>}
               <button className="btn food auth-submit" disabled={busy}>
-                {busy ? "Even geduld…" : mode === "login" ? "Inloggen" : "Account maken"}
+                {busy ? "Even geduld…" : mode === "login" ? "Inloggen" : mode === "forgot" ? "Stuur link" : "Account maken"}
               </button>
             </form>
+            {mode === "login" && (
+              <button className="link" style={{ padding: "10px 0 0" }} onClick={() => { setMode("forgot"); setMsg(""); }}>
+                Wachtwoord vergeten?
+              </button>
+            )}
+            {mode === "forgot" && (
+              <button className="link" style={{ padding: "10px 0 0" }} onClick={() => { setMode("login"); setMsg(""); }}>
+                Terug naar inloggen
+              </button>
+            )}
             {msg && <div className="msg">{msg}</div>}
           </div>
         )}

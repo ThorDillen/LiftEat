@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { FoodEntry, Goals, Workout } from "@/lib/types";
+import type { FoodEntry, Goals, WeightEntry, Workout } from "@/lib/types";
 import { DEFAULT_GOALS, clearAll, dayKey, load, replaceAll, save, type AppData } from "@/lib/storage";
 import { burned, finishWorkout, startWorkout } from "@/lib/workouts";
 import type { Profile } from "@/lib/calc";
@@ -11,23 +11,28 @@ import TrainTab from "./TrainTab";
 import ProgressTab from "./ProgressTab";
 import Account from "./Account";
 import type { SignedInUser } from "./AccountSync";
-import { supabase } from "@/lib/supabase";
+import { openedForRecovery, supabase } from "@/lib/supabase";
 import { startSync, type SyncStatus } from "@/lib/sync";
 import { validProfile } from "@/lib/calc";
 import AuthScreen from "./AuthScreen";
 import Onboarding from "./Onboarding";
+import NewPassword from "./NewPassword";
+import { dayLabel } from "@/lib/days";
 
 type Tab = "food" | "train" | "prog" | "account";
 
 export default function LiftEat() {
   const today = dayKey(new Date());
   const [tab, setTab] = useState<Tab>("food");
+  /** The day shown in the summary and the food list (today by default). */
+  const [viewDay, setViewDay] = useState(today);
   const [days, setDays] = useState<Record<string, FoodEntry[]>>({});
   const [goals, setGoals] = useState<Goals>(DEFAULT_GOALS);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [active, setActive] = useState<Workout | null>(null);
   const [profile, setProfile] = useState<Partial<Profile> | null>(null);
   const [name, setName] = useState("");
+  const [weights, setWeights] = useState<WeightEntry[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   const apply = (s: AppData) => {
@@ -37,6 +42,7 @@ export default function LiftEat() {
     setActive(s.active);
     setProfile(s.profile);
     setName(s.name);
+    setWeights(s.weights);
   };
 
   useEffect(() => {
@@ -53,6 +59,8 @@ export default function LiftEat() {
   const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
   /** True once the first download from the account finished (or failed), so onboarding never shows before it. */
   const [firstSync, setFirstSync] = useState(false);
+  /** Opened via a password-reset link: ask for a new password first. */
+  const [recovering, setRecovering] = useState(openedForRecovery);
   useEffect(() => {
     const sb = supabase();
     if (!sb) return;
@@ -61,7 +69,10 @@ export default function LiftEat() {
       setUser(toUser(data.session?.user));
       setAuthChecked(true);
     });
-    const { data } = sb.auth.onAuthStateChange((_event, session) => setUser(toUser(session?.user)));
+    const { data } = sb.auth.onAuthStateChange((event, session) => {
+      setUser(toUser(session?.user));
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
   const userId = user?.id;
@@ -78,9 +89,9 @@ export default function LiftEat() {
     });
   }, [userId]);
 
-  const entries = days[today] ?? [];
-  const setToday = (next: FoodEntry[]) => {
-    const d = { ...days, [today]: next };
+  const entries = days[viewDay] ?? [];
+  const setDayEntries = (next: FoodEntry[]) => {
+    const d = { ...days, [viewDay]: next };
     setDays(d);
     save({ days: d });
   };
@@ -112,12 +123,13 @@ export default function LiftEat() {
   };
 
   const todayWorkouts = useMemo(
-    () => workouts.filter((w) => dayKey(new Date(w.start_time)) === today),
-    [workouts, today],
+    () => workouts.filter((w) => dayKey(new Date(w.start_time)) === viewDay),
+    [workouts, viewDay],
   );
   const bonus = todayWorkouts.reduce((a, w) => a + burned(w), 0);
 
   if (!loaded || !authChecked) return <div className="splash" aria-busy="true" />;
+  if (sb && recovering) return <NewPassword sb={sb} onDone={() => setRecovering(false)} />;
   if (sb && !user) return <AuthScreen sb={sb} />;
   if (sb && user && !firstSync) {
     return <div className="splash" aria-busy="true"><span className="mu">Je gegevens ophalen…</span></div>;
@@ -150,7 +162,10 @@ export default function LiftEat() {
       </header>
       <div className="grid">
         <aside className="side">
-          <DaySummary entries={entries} goals={goals} bonus={bonus} todayWorkouts={todayWorkouts} active={active} />
+          <DaySummary
+            entries={entries} goals={goals} bonus={bonus} todayWorkouts={todayWorkouts} active={active}
+            day={viewDay} today={today} onDay={(d) => { setViewDay(d); setTab("food"); }}
+          />
         </aside>
         <main>
           <div className="tabs" role="tablist">
@@ -166,7 +181,7 @@ export default function LiftEat() {
               </button>
             ))}
           </div>
-          {tab === "food" && <FoodTab entries={entries} days={days} onChange={setToday} />}
+          {tab === "food" && <FoodTab entries={entries} days={days} title={`${dayLabel(viewDay, today)} gegeten`} onChange={setDayEntries} />}
           {tab === "train" && (
             <TrainTab
               history={workouts}
@@ -192,9 +207,11 @@ export default function LiftEat() {
           {tab === "prog" && <ProgressTab
               days={days} workouts={workouts} goals={goals} profile={profile}
               onGoals={updateGoals} onProfile={saveProfile}
+              weights={weights} onWeights={(w) => { setWeights(w); save({ weights: w }); }}
             />}
           <p className="note">
-            Alles blijft voorlopig op dit apparaat. Productgegevens komen van Open Food Facts; calorieën van training zijn een schatting.
+            {user ? "Je gegevens worden bewaard in je account." : "Je gegevens staan op dit apparaat."} Productgegevens komen van Open
+            Food Facts; calorieën van training zijn een schatting.
           </p>
         </main>
       </div>

@@ -28,6 +28,21 @@ function writeMeta(userId: string, syncedAt: number) {
   }
 }
 
+/** Cloud rows from older app versions may miss newer fields. */
+function fromCloud(row: { data: unknown; updated_at: string }): AppData {
+  const d = row.data as Partial<AppData>;
+  return {
+    days: d.days ?? {},
+    goals: d.goals ?? load().goals,
+    workouts: Array.isArray(d.workouts) ? d.workouts : [],
+    active: d.active ?? null,
+    profile: d.profile ?? null,
+    name: typeof d.name === "string" ? d.name : "",
+    weights: Array.isArray(d.weights) ? d.weights : [],
+    updatedAt: new Date(row.updated_at).getTime(),
+  };
+}
+
 function unionBy<T>(a: T[], b: T[], key: (x: T) => string): T[] {
   const seen = new Set(a.map(key));
   return [...a, ...b.filter((x) => !seen.has(key(x)))];
@@ -50,6 +65,7 @@ export function merge(a: AppData, b: AppData): AppData {
     goals: newer.goals,
     profile: newer.profile ?? a.profile ?? b.profile,
     name: newer.name || a.name || b.name,
+    weights: unionBy(newer.weights ?? [], (newer === a ? b : a).weights ?? [], (w) => w.date).sort((x, y) => x.date.localeCompare(y.date)),
     updatedAt: Date.now(),
   };
 }
@@ -89,8 +105,8 @@ export function startSync(
     if (meta && meta.userId !== userId) {
       // This device holds another account's data: never mix it into this one.
       const fresh: AppData = row
-        ? { ...(row.data as AppData), updatedAt: new Date(row.updated_at).getTime() }
-        : { ...load(), days: {}, workouts: [], active: null, profile: null, name: "", updatedAt: Date.now() };
+        ? fromCloud(row)
+        : { ...load(), days: {}, workouts: [], weights: [], active: null, profile: null, name: "", updatedAt: Date.now() };
       write(fresh);
       if (!stopped) onData(fresh);
       if (row) {
@@ -103,7 +119,7 @@ export function startSync(
 
     if (!row) return push(local); // First sign-in: this device fills the account.
     const remoteAt = new Date(row.updated_at).getTime();
-    const remote: AppData = { ...(row.data as AppData), updatedAt: remoteAt };
+    const remote = fromCloud(row);
     const localChanged = local.updatedAt > syncedAt;
 
     if (remoteAt <= syncedAt) {

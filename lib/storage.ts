@@ -1,6 +1,6 @@
 "use client";
 
-import type { FoodEntry, Goals, Workout } from "./types";
+import type { FoodEntry, Goals, WeightEntry, Workout } from "./types";
 import type { Profile } from "./calc";
 
 /**
@@ -19,12 +19,14 @@ export interface AppData {
   profile: Partial<Profile> | null;
   /** Display name shown on the account screen. */
   name: string;
+  /** Weigh-ins, one per day. */
+  weights: WeightEntry[];
   /** Last local change (ms), used to sync with the account. */
   updatedAt: number;
 }
 
 export const DEFAULT_GOALS: Goals = { kcal: 2400, protein: 160, carbs: 260, fat: 75 };
-const EMPTY: AppData = { days: {}, goals: DEFAULT_GOALS, workouts: [], active: null, profile: null, name: "", updatedAt: 0 };
+const EMPTY: AppData = { days: {}, goals: DEFAULT_GOALS, workouts: [], active: null, profile: null, name: "", weights: [], updatedAt: 0 };
 
 const KEY = "lifteat:v1";
 
@@ -40,6 +42,7 @@ export function load(): AppData {
         active: s.active ?? null,
         profile: s.profile ?? null,
         name: typeof s.name === "string" ? s.name : "",
+        weights: Array.isArray(s.weights) ? s.weights : [],
         updatedAt: typeof s.updatedAt === "number" ? s.updatedAt : 0,
       };
     }
@@ -84,6 +87,7 @@ export function parseBackup(text: string): AppData | null {
       active: d.active ?? null,
       profile: d.profile ?? null,
       name: typeof d.name === "string" ? d.name : "",
+      weights: Array.isArray(d.weights) ? d.weights : [],
       updatedAt: typeof d.updatedAt === "number" ? d.updatedAt : 0,
     };
   } catch {
@@ -101,7 +105,7 @@ export function clearAll() {
 }
 
 export const isEmpty = (d: AppData) =>
-  !d.workouts.length && !d.active && !d.profile && !d.name && !Object.values(d.days).some((x) => x.length);
+  !d.workouts.length && !d.weights.length && !d.active && !d.profile && !d.name && !Object.values(d.days).some((x) => x.length);
 
 export const dayKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

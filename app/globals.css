@@ -193,3 +193,21 @@ input[type="search"] { min-height: 44px; }
 .big-input input { width: 140px; font-size: 32px; font-weight: 800; padding: 10px 14px; }
 .onboard-nav { margin-top: 28px; }
 .onboard-nav .grow { flex: 1; justify-content: center; }
+
+/* Day picker on the summary card */
+.daynav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px -6px 8px; }
+.navbtn { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--ln); background: var(--sf2); color: var(--ink); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.navbtn:disabled { opacity: 0.3; cursor: default; }
+.daylabel { flex: 1; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 800; font-size: 17px; cursor: pointer; padding: 8px; border-radius: 10px; }
+.daylabel:disabled { cursor: default; }
+.daylabel:not(:disabled) { color: var(--food); }
+
+/* Weight chart */
+.wchart { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; margin-top: 16px; }
+.wchart-y { display: flex; flex-direction: column; justify-content: space-between; height: 160px; text-align: right; }
+.wchart-plot { position: relative; height: 160px; border-left: 1px solid var(--ln); border-bottom: 1px solid var(--ln); }
+.wchart-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wdot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--food); box-shadow: 0 0 0 2px var(--sf); }
+.wchart-x { position: absolute; left: 0; right: 0; top: 100%; display: flex; justify-content: space-between; padding-top: 4px; }
+.wchart + p { margin-top: 30px; }
+.wlist .item:first-child { border-top: 0; }

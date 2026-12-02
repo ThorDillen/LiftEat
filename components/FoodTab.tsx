@@ -9,10 +9,12 @@ import { fmt } from "./format";
 interface Props {
   entries: FoodEntry[];
   days: Record<string, FoodEntry[]>;
+  /** Heading for the list, e.g. "Vandaag gegeten" or "Gisteren gegeten". */
+  title: string;
   onChange: (entries: FoodEntry[]) => void;
 }
 
-export default function FoodTab({ entries, days, onChange }: Props) {
+export default function FoodTab({ entries, days, title, onChange }: Props) {
   // The photo AI needs a paid API key; only show it when the server has one.
   const [aiEnabled, setAiEnabled] = useState(false);
   useEffect(() => {
@@ -34,7 +36,7 @@ export default function FoodTab({ entries, days, onChange }: Props) {
       )}
 
       <div style={{ marginTop: 20 }}>
-        <h2>Vandaag gegeten</h2>
+        <h2>{title}</h2>
         {MEALS.map((m) => {
           const items = entries.filter((e) => e.meal === m);
           return (

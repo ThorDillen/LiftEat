@@ -5,6 +5,14 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 let client: SupabaseClient | null | undefined;
 
 /**
+ * Whether the page was opened from a password-reset link. Read when this
+ * module loads, before the Supabase client consumes and clears the link,
+ * because its PASSWORD_RECOVERY event can fire before the app listens.
+ */
+export const openedForRecovery =
+  typeof window !== "undefined" && /(^|[#&])type=recovery(&|$)/.test(window.location.hash);
+
+/**
  * The browser client, or null when the app has no Supabase project
  * configured (then everything keeps working on this device only).
  * The URL and the publishable (anon) key are public by design; the data is

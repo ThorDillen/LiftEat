@@ -1,8 +1,9 @@
-import type { FoodEntry, Goals, Workout } from "@/lib/types";
+import type { FoodEntry, Goals, WeightEntry, Workout } from "@/lib/types";
 import { volume } from "@/lib/workouts";
 import { dayKey } from "@/lib/storage";
 import type { Profile } from "@/lib/calc";
 import GoalCalculator from "./GoalCalculator";
+import WeightCard from "./WeightCard";
 import { fmt } from "./format";
 
 interface Props {
@@ -12,9 +13,11 @@ interface Props {
   profile: Partial<Profile> | null;
   onGoals: (g: Goals) => void;
   onProfile: (p: Profile, g: Goals) => void;
+  weights: WeightEntry[];
+  onWeights: (w: WeightEntry[]) => void;
 }
 
-export default function ProgressTab({ days, workouts, goals, profile, onGoals, onProfile }: Props) {
+export default function ProgressTab({ days, workouts, goals, profile, onGoals, onProfile, weights, onWeights }: Props) {
   const rows = [...Array(7)].map((_, i) => {
     const d = new Date();
     d.setHours(12, 0, 0, 0);
@@ -73,7 +76,10 @@ export default function ProgressTab({ days, workouts, goals, profile, onGoals, o
         </div>
       </div>
       <div style={{ marginTop: 16 }}>
-        <GoalCalculator profile={profile} goals={goals} onSave={onProfile} />
+        <WeightCard weights={weights} profile={profile} goals={goals} onWeights={onWeights} onProfile={onProfile} />
+      </div>
+      <div style={{ marginTop: 16 }}>
+        <GoalCalculator key={`${profile?.weightKg}`} profile={profile} goals={goals} onSave={onProfile} />
       </div>
       <details className="card" style={{ marginTop: 16 }}>
         <summary><b>Doelen zelf aanpassen</b></summary>

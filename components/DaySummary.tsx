@@ -1,5 +1,6 @@
 import type { FoodEntry, Goals, Workout } from "@/lib/types";
 import { minutes } from "@/lib/workouts";
+import { dayLabel, shiftDay } from "@/lib/days";
 import { fmt } from "./format";
 
 interface Props {
@@ -8,9 +9,13 @@ interface Props {
   bonus: number;
   todayWorkouts: Workout[];
   active: Workout | null;
+  day: string;
+  today: string;
+  onDay: (day: string) => void;
 }
 
-export default function DaySummary({ entries, goals, bonus, todayWorkouts, active }: Props) {
+export default function DaySummary({ entries, goals, bonus, todayWorkouts, active, day, today, onDay }: Props) {
+  const isToday = day === today;
   const t = entries.reduce(
     (a, e) => ({ kcal: a.kcal + e.kcal, protein: a.protein + e.protein, carbs: a.carbs + e.carbs, fat: a.fat + e.fat }),
     { kcal: 0, protein: 0, carbs: 0, fat: 0 },
@@ -31,6 +36,13 @@ export default function DaySummary({ entries, goals, bonus, todayWorkouts, activ
 
   return (
     <div className="card">
+      <div className="daynav">
+        <button className="navbtn" aria-label="vorige dag" onClick={() => onDay(shiftDay(day, -1))}>‹</button>
+        <button className="daylabel" onClick={() => onDay(today)} disabled={isToday} title={isToday ? undefined : "Terug naar vandaag"}>
+          {dayLabel(day, today)}
+        </button>
+        <button className="navbtn" aria-label="volgende dag" disabled={isToday} onClick={() => onDay(shiftDay(day, 1))}>›</button>
+      </div>
       <div className="ringbox">
         <svg viewBox="0 0 200 200" aria-hidden="true">
           <circle cx="100" cy="100" r="84" fill="none" stroke="var(--ln)" strokeWidth="18" />
@@ -69,12 +81,14 @@ export default function DaySummary({ entries, goals, bonus, todayWorkouts, activ
             {fmt(todayWorkouts.reduce((a, w) => a + minutes(w), 0))} min. Je krijgt {fmt(bonus)} kcal extra, waarvan
             60% als koolhydraten.
           </>
-        ) : active ? (
+        ) : active && isToday ? (
           <>Je bent aan het trainen. Rond je training af met Klaar, dan groeit je budget mee.</>
         ) : (
-          <>Rustdag: je doel is {fmt(goals.kcal)} kcal. Log je vandaag een training, dan groeit je budget mee.</>
+          isToday
+            ? <>Rustdag: je doel is {fmt(goals.kcal)} kcal. Log je vandaag een training, dan groeit je budget mee.</>
+            : <>Rustdag: je doel was {fmt(goals.kcal)} kcal.</>
         )}
-        {proteinLeft > 20 && t.kcal > 0 && <> Nog {fmt(proteinLeft)} g eiwit te gaan.</>}
+        {isToday && proteinLeft > 20 && t.kcal > 0 && <> Nog {fmt(proteinLeft)} g eiwit te gaan.</>}
       </div>
     </div>
   );
