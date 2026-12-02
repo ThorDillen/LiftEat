@@ -217,3 +217,9 @@ input[type="search"] { min-height: 44px; }
 .tip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--sf2); font-size: 14px; }
 .tip-btn { color: var(--food); font-weight: 600; padding: 4px 0; }
 .chip-del { border-color: var(--lift); color: var(--lift); }
+.legend-row { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 30px; }
+.legend-row .key { display: inline-block; width: 18px; border-top: 3px solid; vertical-align: middle; margin-right: 6px; }
+.legend-row .key.dashed { border-top-style: dashed; }
+.stat-grid b.down { color: var(--lift); }
+.copy-meal { display: block; width: 100%; margin-top: 6px; text-align: left; border: 1px dashed var(--ln); background: none; color: var(--food); font: inherit; font-weight: 600; font-size: 14px; border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+.copy-meal:hover { border-color: var(--food); }

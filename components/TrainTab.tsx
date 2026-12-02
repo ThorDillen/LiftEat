@@ -6,6 +6,7 @@ import { ROUTINES } from "@/lib/exercises";
 import { burned, minutes, newId, personalRecords, topSet, volume, workingSets } from "@/lib/workouts";
 import { dayKey } from "@/lib/storage";
 import WorkoutLogger from "./WorkoutLogger";
+import ExerciseProgress from "./ExerciseProgress";
 import { fmt, fmt1 } from "./format";
 
 interface Props {
@@ -82,6 +83,8 @@ export default function TrainTab({
           Je gewichten van de vorige keer staan al ingevuld. Sla een training op als schema om hem hier terug te zien.
         </p>
       </div>
+
+      <ExerciseProgress history={history} />
 
       <h2 style={{ marginTop: 24 }}>Geschiedenis</h2>
       {recent.length === 0 && <div className="empty">Nog geen trainingen. Start er hierboven een.</div>}

@@ -17,7 +17,7 @@ import { validProfile } from "@/lib/calc";
 import AuthScreen from "./AuthScreen";
 import Onboarding from "./Onboarding";
 import NewPassword from "./NewPassword";
-import { dayLabel } from "@/lib/days";
+import { dayLabel, shiftDay } from "@/lib/days";
 
 type Tab = "food" | "train" | "prog" | "account";
 
@@ -185,7 +185,10 @@ export default function LiftEat() {
               </button>
             ))}
           </div>
-          {tab === "food" && <FoodTab entries={entries} days={days} title={`${dayLabel(viewDay, today)} gegeten`} onChange={setDayEntries} />}
+          {tab === "food" && <FoodTab
+              entries={entries} days={days} title={`${dayLabel(viewDay, today)} gegeten`} onChange={setDayEntries}
+              previous={days[shiftDay(viewDay, -1)] ?? []} previousLabel={dayLabel(shiftDay(viewDay, -1), today).toLowerCase()}
+            />}
           {tab === "train" && (
             <TrainTab
               history={workouts}

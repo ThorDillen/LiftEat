@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Goals, WeightEntry } from "@/lib/types";
 import { KG_PER_LB, calculate, validProfile, type Profile } from "@/lib/calc";
 import { dayKey } from "@/lib/storage";
+import LineChart from "./LineChart";
 import { fmt, fmt1 } from "./format";
 
 interface Props {
@@ -56,14 +57,6 @@ export default function WeightCard({ weights, profile, goals, onWeights, onProfi
   const from = new Date();
   from.setDate(from.getDate() - 90);
   const pts = sorted.filter((w) => w.date >= dayKey(from));
-  const W = 600, H = 160, pad = 8;
-  const t0 = pts.length ? new Date(`${pts[0].date}T12:00:00`).getTime() : 0;
-  const t1 = pts.length ? new Date(`${pts[pts.length - 1].date}T12:00:00`).getTime() : 1;
-  const lo = Math.min(...pts.map((p) => p.kg)) - 0.5;
-  const hi = Math.max(...pts.map((p) => p.kg)) + 0.5;
-  const x = (d: string) => pad + ((new Date(`${d}T12:00:00`).getTime() - t0) / Math.max(1, t1 - t0)) * (W - pad * 2);
-  const y = (v: number) => pad + (1 - (v - lo) / Math.max(0.1, hi - lo)) * (H - pad * 2);
-  const path = pts.map((p, i) => `${i ? "L" : "M"}${x(p.date).toFixed(1)},${y(p.kg).toFixed(1)}`).join(" ");
 
   // Trend over the last 4 weeks, in kg per week.
   const recent = sorted.filter((w) => {
@@ -98,17 +91,11 @@ export default function WeightCard({ weights, profile, goals, onWeights, onProfi
       {msg && <div className="msg">{msg}</div>}
 
       {pts.length >= 2 ? (
-        <div className="wchart">
-          <div className="wchart-y mu small"><span>{show(hi - 0.5)}</span><span>{show(lo + 0.5)}</span></div>
-          <div className="wchart-plot">
-            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-label="gewicht over tijd">
-              <path d={path} fill="none" stroke="var(--food)" strokeWidth="3" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-            </svg>
-            {pts.map((p) => (
-              <i key={p.date} className="wdot" style={{ left: `${(x(p.date) / W) * 100}%`, top: `${(y(p.kg) / H) * 100}%` }} title={`${shortDate(p.date)}: ${show(p.kg)} ${unit}`} />
-            ))}
-            <div className="wchart-x mu small"><span>{shortDate(pts[0].date)}</span><span>{shortDate(pts[pts.length - 1].date)}</span></div>
-          </div>
+        <div style={{ marginTop: 16 }}>
+          <LineChart
+            ariaLabel="gewicht over tijd" format={show}
+            series={[{ points: pts.map((p) => ({ date: p.date, value: p.kg })), color: "var(--food)" }]}
+          />
         </div>
       ) : (
         <p className="mu small" style={{ marginBottom: 0 }}>Log je gewicht een paar keer per week; vanaf twee metingen zie je hier je lijn.</p>

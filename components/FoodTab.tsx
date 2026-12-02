@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { MEALS, type FoodEntry } from "@/lib/types";
 import AddFood from "./AddFood";
 import PhotoAI from "./PhotoAI";
+import { newId } from "@/lib/workouts";
 import { fmt } from "./format";
 
 interface Props {
@@ -11,10 +12,14 @@ interface Props {
   days: Record<string, FoodEntry[]>;
   /** Heading for the list, e.g. "Vandaag gegeten" or "Gisteren gegeten". */
   title: string;
+  /** What was eaten the day before the shown day, to copy meals from. */
+  previous: FoodEntry[];
+  /** "gisteren" or e.g. "ma 30 nov". */
+  previousLabel: string;
   onChange: (entries: FoodEntry[]) => void;
 }
 
-export default function FoodTab({ entries, days, title, onChange }: Props) {
+export default function FoodTab({ entries, days, title, previous, previousLabel, onChange }: Props) {
   // The photo AI needs a paid API key; only show it when the server has one.
   const [aiEnabled, setAiEnabled] = useState(false);
   useEffect(() => {
@@ -39,6 +44,7 @@ export default function FoodTab({ entries, days, title, onChange }: Props) {
         <h2>{title}</h2>
         {MEALS.map((m) => {
           const items = entries.filter((e) => e.meal === m);
+          const before = previous.filter((e) => e.meal === m);
           return (
             <div className="meal" key={m}>
               <h3><span>{m}</span><span className="mu">{fmt(items.reduce((a, e) => a + e.kcal, 0))} kcal</span></h3>
@@ -54,6 +60,16 @@ export default function FoodTab({ entries, days, title, onChange }: Props) {
                 ))
               ) : (
                 <div className="item mu small one">Nog niets gelogd</div>
+              )}
+              {!items.length && before.length > 0 && (
+                <button
+                  className="copy-meal"
+                  onClick={() => onChange([...entries, ...before.map((e) => ({ ...e, id: newId() }))])}
+                  title={before.map((e) => e.name).join(", ")}
+                >
+                  + Zelfde als {previousLabel}
+                  <span className="mu small"> · {before.length} {before.length === 1 ? "product" : "producten"}, {fmt(before.reduce((a, e) => a + e.kcal, 0))} kcal</span>
+                </button>
               )}
             </div>
           );
