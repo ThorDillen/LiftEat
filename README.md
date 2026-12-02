@@ -10,7 +10,7 @@ Eén gratis app voor je krachttraining én je voeding. Log je sets zoals in een 
 - **Koppeling:** op een dag waarop je getraind hebt krijg je extra kcal (schatting: 5 kcal per trainingsminuut, 60% daarvan als koolhydraten).
 - **Calorieën berekenen:** vul je gewicht (kg of lbs), lengte (cm of inch), leeftijd, geslacht en hoe vaak je per week naar de gym gaat in, en kies bulken, gelijk blijven, cutten of vet verliezen. De app rekent je gemiddelde calorieën en eiwit, koolhydraten en vet per dag uit (Mifflin-St Jeor). Als doel bewaart hij een rustdag-waarde; op dagen dat je een training logt komen die calorieën erbij, zodat je week op het gemiddelde uitkomt.
 - **Voortgang:** een week met gegeten calorieën naast je tilvolume.
-- **Account:** via de knop rechtsboven: je naam, je gegevens en doel, statistieken, een back-up downloaden of terugzetten (om naar een ander apparaat over te stappen) en alles wissen.
+- **Account:** via de knop rechtsboven: inloggen met e-mail en wachtwoord (Supabase), waarna je gegevens automatisch synchroniseren tussen je apparaten. Verder je naam, je gegevens en doel, statistieken, een back-up downloaden of terugzetten en alles wissen.
 - **PWA:** op je telefoon kun je hem via "Zet op beginscherm" als app gebruiken.
 
 ## Starten
@@ -33,6 +33,10 @@ Allebei optioneel; de app werkt volledig zonder.
 |---|---|---|
 | `ANTHROPIC_API_KEY` | foto-analyse van maaltijden (betaald, per gebruik) | https://console.anthropic.com |
 | `ACCESS_CODE` | code die je één keer in de app invult voordat de AI werkt | zelf verzinnen (lang en willekeurig) |
+| `NEXT_PUBLIC_SUPABASE_URL` | inloggen en synchroniseren | Supabase → Connect of Project Settings → API |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | inloggen en synchroniseren | idem (publishable/anon key, nooit de secret key) |
+
+Voor inloggen draai je eenmalig `supabase/migrations/20261202000000_user_data.sql` in de SQL Editor van Supabase, en zet je onder Authentication → URL Configuration de Site URL op het adres van je app.
 
 De sleutel blijft op de server (in de API-route) en komt nooit in de browser. Lokaal mag `ACCESS_CODE` leeg blijven; online is hij verplicht, zodat vreemden met je link niet op jouw kosten de AI gebruiken.
 
@@ -70,6 +74,6 @@ lib/
 
 ## Volgende stappen
 
-- **Accounts en opslag in de cloud** (bijv. Supabase), zodat je log op al je apparaten hetzelfde is. Alleen `lib/storage.ts` hoeft dan vervangen te worden.
+- **Wachtwoord vergeten**-flow voor accounts.
 - **Telefoon-app** met Expo (React Native), met dezelfde API-routes als backend.
 - **Eigen producten en maaltijden** opslaan die niet in Open Food Facts staan.
