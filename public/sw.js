@@ -50,3 +50,27 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+// Evening reminder sent by /api/cron/remind.
+self.addEventListener("push", (event) => {
+  let msg = { title: "Lift & Eet", body: "Vergeet niet je eten te loggen.", url: "/" };
+  try {
+    msg = { ...msg, ...event.data.json() };
+  } catch (e) {
+    // Plain or empty message: keep the default text.
+  }
+  event.waitUntil(
+    self.registration.showNotification(msg.title, { body: msg.body, icon: "/icon.svg", badge: "/icon.svg", data: { url: msg.url } }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => new URL(c.url).origin === self.location.origin);
+      return open ? open.focus() : self.clients.openWindow(url);
+    }),
+  );
+});

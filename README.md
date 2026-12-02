@@ -15,6 +15,7 @@ Eén gratis app voor je krachttraining én je voeding. Log je sets zoals in een 
 - **Gewicht:** log je gewicht, zie je lijn over 90 dagen en je tempo per week met advies. Verandert je gewicht, dan past de app je dagdoel automatisch aan.
 - **Voortgang:** een week met gegeten calorieën naast je tilvolume.
 - **Weergave:** donker (standaard), licht of automatisch (volgt je telefoon), te kiezen in Account.
+- **Herinnering:** in Account aan te zetten; elke avond rond 20:00 (Vercel Cron, `vercel.json`) krijg je een melding als je die dag nog niets hebt gelogd. Op iPhone alleen als de app op je beginscherm staat (iOS 16.4+).
 - **Account:** via de knop rechtsboven: je account (Supabase) met automatische synchronisatie tussen je apparaten en uitloggen. Wachtwoord vergeten kan vanaf de inlogpagina. Verder je naam, je gegevens en doel, statistieken, een back-up downloaden of terugzetten en alles wissen.
 - **PWA en offline:** op je telefoon kun je hem via "Zet op beginscherm" als app gebruiken. Een service worker (`public/sw.js`) bewaart de app, zodat hij ook zonder internet opent; trainingen, water en eigen producten werken offline en synchroniseren zodra je weer online bent.
 
@@ -40,8 +41,11 @@ Allebei optioneel; de app werkt volledig zonder.
 | `ACCESS_CODE` | code die je één keer in de app invult voordat de AI werkt | zelf verzinnen (lang en willekeurig) |
 | `NEXT_PUBLIC_SUPABASE_URL` | inloggen en synchroniseren | Supabase → Connect of Project Settings → API |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | inloggen en synchroniseren | idem (publishable/anon key, nooit de secret key) |
+| `SUPABASE_SECRET_KEY` | herinneringen versturen (alleen op de server) | Supabase → Project Settings → API Keys → secret key |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | meldingen | maak met `npx web-push generate-vapid-keys` |
+| `CRON_SECRET` | beveiligt de dagelijkse herinneringsroute | lang willekeurig geheim |
 
-Voor inloggen draai je eenmalig `supabase/migrations/20261202000000_user_data.sql` in de SQL Editor van Supabase, en zet je onder Authentication → URL Configuration de Site URL op het adres van je app.
+Voor inloggen draai je eenmalig de bestanden in `supabase/migrations/` in de SQL Editor van Supabase, en zet je onder Authentication → URL Configuration de Site URL op het adres van je app.
 
 De sleutel blijft op de server (in de API-route) en komt nooit in de browser. Lokaal mag `ACCESS_CODE` leeg blijven; online is hij verplicht, zodat vreemden met je link niet op jouw kosten de AI gebruiken.
 

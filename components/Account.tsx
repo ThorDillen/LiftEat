@@ -6,6 +6,7 @@ import type { FoodEntry, Goals, Workout } from "@/lib/types";
 import { AIMS, CM_PER_INCH, GYM_DAYS, KG_PER_LB, validProfile, type Profile } from "@/lib/calc";
 import { exportBackup, parseBackup, type AppData } from "@/lib/storage";
 import AccountSync, { type SignedInUser } from "./AccountSync";
+import Reminders from "./Reminders";
 import type { SyncStatus } from "@/lib/sync";
 import { fmt, fmt1 } from "./format";
 
@@ -140,6 +141,8 @@ export default function Account({ name, profile, goals, days, workouts, onName, 
       </div>
 
       <AccountSync user={user} status={syncStatus} />
+
+      {user && <Reminders userId={user.id} />}
 
       <div className="card">
         <h2>Weergave</h2>
