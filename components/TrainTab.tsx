@@ -11,6 +11,8 @@ import { fmt, fmt1 } from "./format";
 
 interface Props {
   history: Workout[];
+  /** Body weight for the calorie estimate. */
+  bodyKg?: number;
   active: Workout | null;
   today: string;
   onStart: (title: string, plan?: string[]) => void;
@@ -25,7 +27,7 @@ interface Props {
 }
 
 export default function TrainTab({
-  history, active, today, onStart, onChange, onFinish, onDiscard, onDelete, routines, onRoutines, customExercises, onAddCustom,
+  history, bodyKg, active, today, onStart, onChange, onFinish, onDiscard, onDelete, routines, onRoutines, customExercises, onAddCustom,
 }: Props) {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -105,7 +107,7 @@ export default function TrainTab({
               <span><b>{fmt(minutes(w))}</b> min</span>
               <span><b>{workingSets(w).length}</b> sets</span>
               <span><b>{fmt(volume(w))}</b> kg volume</span>
-              <span>≈ <b>{fmt(burned(w))}</b> kcal</span>
+              <span>≈ <b>{fmt(burned(w, bodyKg))}</b> kcal</span>
             </div>
             <div className="exl">
               {w.exercises.map((e, i) => {

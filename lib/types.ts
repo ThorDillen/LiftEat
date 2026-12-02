@@ -72,3 +72,15 @@ export interface Routine {
   name: string;
   exercises: string[];
 }
+
+/** A product the person entered themselves (not in Open Food Facts). */
+export interface CustomFood {
+  id: string;
+  name: string;
+  /** Nutrients per 100 g. */
+  per100: { kcal: number; protein: number; carbs: number; fat: number };
+  /** Usual portion in grams, if given. */
+  serving: number | null;
+  /** Barcode, when it was added after a scan that found nothing. */
+  code?: string;
+}

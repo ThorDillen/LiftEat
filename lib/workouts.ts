@@ -1,8 +1,10 @@
 import type { Workout, WorkoutExercise, WorkoutSet } from "./types";
 import { ROUTINES } from "./exercises";
 
-/** Rough estimate for strength training, in kcal per minute. */
-export const KCAL_PER_MIN = 5;
+/** Body weight used when none is known yet. */
+export const DEFAULT_BODY_KG = 75;
+/** A workout left open for hours should not count as hours of training. */
+const MAX_COUNTED_MINUTES = 180;
 export const REST_SECONDS = 90;
 
 export const newId = () =>
@@ -16,7 +18,26 @@ export const workingSets = (w: Workout) =>
 
 export const volume = (w: Workout) => workingSets(w).reduce((a, s) => a + s.weight_kg * s.reps, 0);
 
-export const burned = (w: Workout) => Math.round(minutes(w) * KCAL_PER_MIN);
+/**
+ * Intensity of a session as MET (metabolic equivalent): 3.5 for an easy
+ * session with long rests up to 6 for dense training, from working sets per
+ * minute (about 1 set per 4 minutes is typical).
+ */
+export function workoutMet(w: Workout): number {
+  const mins = Math.min(minutes(w), MAX_COUNTED_MINUTES);
+  const density = mins > 0 ? workingSets(w).length / mins : 0;
+  return Math.min(6, Math.max(3.5, 3.5 + (density - 0.15) * 12.5));
+}
+
+/**
+ * Calories burned per minute ON TOP of resting use (net MET = MET − 1),
+ * since resting use is already part of the daily goal.
+ */
+export const kcalPerMin = (met: number, bodyKg: number) => ((met - 1) * 3.5 * bodyKg) / 200;
+
+/** Estimated calories a workout adds to the day. */
+export const burned = (w: Workout, bodyKg = DEFAULT_BODY_KG) =>
+  Math.round(Math.min(minutes(w), MAX_COUNTED_MINUTES) * kcalPerMin(workoutMet(w), bodyKg));
 
 /** Heaviest done working set of one exercise. */
 export const topSet = (e: WorkoutExercise) =>

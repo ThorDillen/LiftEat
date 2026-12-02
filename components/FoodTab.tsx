@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MEALS, type FoodEntry } from "@/lib/types";
+import { MEALS, type CustomFood, type FoodEntry } from "@/lib/types";
 import AddFood from "./AddFood";
 import PhotoAI from "./PhotoAI";
 import { newId } from "@/lib/workouts";
@@ -17,9 +17,11 @@ interface Props {
   /** "gisteren" or e.g. "ma 30 nov". */
   previousLabel: string;
   onChange: (entries: FoodEntry[]) => void;
+  customFoods: CustomFood[];
+  onCustomFoods: (foods: CustomFood[]) => void;
 }
 
-export default function FoodTab({ entries, days, title, previous, previousLabel, onChange }: Props) {
+export default function FoodTab({ entries, days, title, previous, previousLabel, onChange, customFoods, onCustomFoods }: Props) {
   // The photo AI needs a paid API key; only show it when the server has one.
   const [aiEnabled, setAiEnabled] = useState(false);
   useEffect(() => {
@@ -33,7 +35,7 @@ export default function FoodTab({ entries, days, title, previous, previousLabel,
 
   return (
     <section>
-      <AddFood days={days} onAdd={add} />
+      <AddFood days={days} onAdd={add} customFoods={customFoods} onCustomFoods={onCustomFoods} />
       {aiEnabled && (
         <div style={{ marginTop: 16 }}>
           <PhotoAI onAdd={add} />

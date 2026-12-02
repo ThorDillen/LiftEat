@@ -1,19 +1,22 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MEALS, type FoodEntry, type Meal } from "@/lib/types";
+import { MEALS, type CustomFood, type FoodEntry, type Meal } from "@/lib/types";
 import type { Product, ProductHit } from "@/lib/off";
 import { isBarcode } from "@/lib/off";
 import { FOODS } from "@/lib/foods";
 import { guessMeal } from "@/lib/meals";
 import { newId } from "@/lib/workouts";
 import BarcodeScanner from "./BarcodeScanner";
+import CustomFoodForm from "./CustomFoodForm";
 import { fmt, round1 } from "./format";
 
 interface Props {
   /** All logged days, used for the "recently eaten" list. */
   days: Record<string, FoodEntry[]>;
   onAdd: (entries: FoodEntry[]) => void;
+  customFoods: CustomFood[];
+  onCustomFoods: (foods: CustomFood[]) => void;
 }
 
 /** A pick from the basic list or from earlier entries needs no network call. */
@@ -40,7 +43,9 @@ function recentProducts(days: Record<string, FoodEntry[]>): Product[] {
   return out;
 }
 
-export default function AddFood({ days, onAdd }: Props) {
+const fromCustom = (f: CustomFood): Product => ({ code: `custom:${f.id}`, name: f.name, brand: "", per100: f.per100, serving: f.serving });
+
+export default function AddFood({ days, onAdd, customFoods, onCustomFoods }: Props) {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<ProductHit[]>([]);
   const [searching, setSearching] = useState(false);
@@ -50,12 +55,17 @@ export default function AddFood({ days, onAdd }: Props) {
   const [meal, setMeal] = useState<Meal>(guessMeal);
   const [scanning, setScanning] = useState(false);
   const searchId = useRef(0);
+  /** The "add your own product" form, with a name or barcode to start from. */
+  const [creating, setCreating] = useState<{ name?: string; code?: string } | null>(null);
+  const [managing, setManaging] = useState(false);
 
   const recent = useMemo(() => recentProducts(days), [days]);
   const localHits = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q.length < 2 ? [] : basics().filter((p) => p.name.toLowerCase().includes(q)).slice(0, 4);
-  }, [query]);
+    if (q.length < 2) return [];
+    const own = customFoods.filter((f) => f.name.toLowerCase().includes(q)).map(fromCustom);
+    return [...own, ...basics().filter((p) => p.name.toLowerCase().includes(q)).slice(0, 4)];
+  }, [query, customFoods]);
 
   const choose = (p: Product) => {
     setPicked(p);
@@ -64,19 +74,38 @@ export default function AddFood({ days, onAdd }: Props) {
   };
 
   const loadProduct = useCallback(async (code: string) => {
+    // A barcode the person linked to their own product earlier.
+    const own = customFoods.find((f) => f.code === code);
+    if (own) {
+      setPicked(fromCustom(own));
+      setGrams(Math.round(own.serving ?? 100));
+      setMessage("");
+      return;
+    }
     setMessage("Product opzoeken…");
     try {
       const res = await fetch(`/api/food/product/${code}`);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Product niet gevonden.");
+      if (!res.ok) {
+        if (data.code === "not_found" || data.code === "no_nutrition") {
+          setMessage(`${data.error} Voeg het zelf toe met de waarden van het etiket.`);
+          setCreating({ code });
+          return;
+        }
+        throw new Error(data.error ?? "Product niet gevonden.");
+      }
       const p = data as Product;
       setPicked(p);
       setGrams(Math.round(p.serving ?? 100));
       setMessage("");
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Product niet gevonden.");
+      setMessage(
+        typeof navigator !== "undefined" && !navigator.onLine
+          ? "Geen internet: dit product kan nu niet worden opgezocht. Probeer het straks opnieuw, of voeg het zelf toe."
+          : e instanceof TypeError ? "Opzoeken lukte niet, probeer het opnieuw." : e instanceof Error ? e.message : "Product niet gevonden.",
+      );
     }
-  }, []);
+  }, [customFoods]);
 
   // Search Open Food Facts while typing (debounced); a typed barcode is looked up directly.
   useEffect(() => {
@@ -102,7 +131,13 @@ export default function AddFood({ days, onAdd }: Props) {
         setHits(data.hits);
         setMessage("");
       } catch (e) {
-        if (id === searchId.current) setMessage(e instanceof Error && e.message ? e.message : "Zoeken lukte niet.");
+        if (id === searchId.current) {
+          setMessage(
+            typeof navigator !== "undefined" && !navigator.onLine
+              ? "Geen internet: zoeken kan nu niet. Recent gegeten, basisproducten en je eigen producten werken wel."
+              : e instanceof TypeError ? "Zoeken lukte niet, probeer het opnieuw." : e instanceof Error && e.message ? e.message : "Zoeken lukte niet.",
+          );
+        }
       } finally {
         if (id === searchId.current) setSearching(false);
       }
@@ -147,7 +182,18 @@ export default function AddFood({ days, onAdd }: Props) {
 
       {message && <div className="msg">{message}</div>}
 
-      {picked ? (
+      {creating ? (
+        <CustomFoodForm
+          initialName={creating.name} code={creating.code}
+          onCancel={() => setCreating(null)}
+          onSave={(food) => {
+            onCustomFoods([...customFoods, food]);
+            setCreating(null);
+            setQuery("");
+            choose(fromCustom(food));
+          }}
+        />
+      ) : picked ? (
         <div className="picked">
           <div className="woh">
             <b>{picked.name}</b>
@@ -182,7 +228,8 @@ export default function AddFood({ days, onAdd }: Props) {
         <div className="results">
           {localHits.map((p) => (
             <button key={p.code} className="result" onClick={() => choose(p)}>
-              <span>{p.name}</span><span className="mu small">basis · {fmt(p.per100.kcal)} kcal/100 g</span>
+              <span>{p.name}</span>
+              <span className="mu small">{p.code.startsWith("custom:") ? "eigen product" : "basis"} · {fmt(p.per100.kcal)} kcal/100 g</span>
             </button>
           ))}
           {hits.map((h) => (
@@ -194,18 +241,43 @@ export default function AddFood({ days, onAdd }: Props) {
           {!searching && !hits.length && !localHits.length && (
             <div className="mu small" style={{ padding: 8 }}>Niets gevonden. Probeer een ander woord of scan de barcode.</div>
           )}
+          <button className="result add-own" onClick={() => setCreating({ name: query.trim() })}>
+            <span>+ Eigen product toevoegen</span><span className="mu small">met de waarden van het etiket</span>
+          </button>
         </div>
       ) : (
-        recent.length > 0 && (
-          <div style={{ marginTop: 12 }}>
-            <div className="mu small" style={{ marginBottom: 6 }}>Recent gegeten</div>
-            <div className="row">
-              {recent.map((p) => (
-                <button key={p.code} className="chip" onClick={() => choose(p)}>{p.name}</button>
+        <>
+          {recent.length > 0 && (
+            <div style={{ marginTop: 12 }}>
+              <div className="mu small" style={{ marginBottom: 6 }}>Recent gegeten</div>
+              <div className="row">
+                {recent.map((p) => (
+                  <button key={p.code} className="chip" onClick={() => choose(p)}>{p.name}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="row" style={{ marginTop: 12, gap: 16 }}>
+            <button className="link" style={{ padding: 0 }} onClick={() => setCreating({})}>+ Eigen product</button>
+            {customFoods.length > 0 && (
+              <button className="link" style={{ padding: 0 }} onClick={() => setManaging(!managing)}>
+                Mijn producten ({customFoods.length})
+              </button>
+            )}
+          </div>
+          {managing && (
+            <div className="results">
+              {customFoods.map((f) => (
+                <div className="item own-item" key={f.id}>
+                  <button className="linkish" onClick={() => { setManaging(false); choose(fromCustom(f)); }}>
+                    {f.name} <span className="mu small">{fmt(f.per100.kcal)} kcal/100 g{f.code ? " · barcode" : ""}</span>
+                  </button>
+                  <button className="link" aria-label={`verwijder ${f.name}`} onClick={() => onCustomFoods(customFoods.filter((x) => x.id !== f.id))}>✕</button>
+                </div>
               ))}
             </div>
-          </div>
-        )
+          )}
+        </>
       )}
 
       {scanning && <BarcodeScanner onDetected={onScan} onClose={() => setScanning(false)} />}

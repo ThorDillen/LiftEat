@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
 import "./globals.css";
+import RegisterSW from "@/components/RegisterSW";
 
 const archivo = Archivo({ subsets: ["latin"], weight: ["400", "600", "800"], display: "swap" });
 
@@ -22,7 +23,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="nl">
-      <body className={archivo.className}>{children}</body>
+      <body className={archivo.className}>
+        {children}
+        <RegisterSW />
+      </body>
     </html>
   );
 }

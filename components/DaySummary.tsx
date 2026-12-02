@@ -12,9 +12,13 @@ interface Props {
   day: string;
   today: string;
   onDay: (day: string) => void;
+  /** Water drunk on this day, its goal, and a setter (all in ml). */
+  water: number;
+  waterGoal: number;
+  onWater: (ml: number) => void;
 }
 
-export default function DaySummary({ entries, goals, bonus, todayWorkouts, active, day, today, onDay }: Props) {
+export default function DaySummary({ entries, goals, bonus, todayWorkouts, active, day, today, onDay, water, waterGoal, onWater }: Props) {
   const isToday = day === today;
   const t = entries.reduce(
     (a, e) => ({ kcal: a.kcal + e.kcal, protein: a.protein + e.protein, carbs: a.carbs + e.carbs, fat: a.fat + e.fat }),
@@ -74,6 +78,18 @@ export default function DaySummary({ entries, goals, bonus, todayWorkouts, activ
           <span className="nowrap"><b>{fmt(value)}</b> / {fmt(goal)} g</span>
         </div>
       ))}
+      <div className="water">
+        <div className="mac" style={{ marginTop: 14 }}>
+          <span>Water</span>
+          <div className="track"><i style={{ width: `${Math.min(100, (water / waterGoal) * 100)}%`, background: "var(--w)" }} /></div>
+          <span className="nowrap"><b>{(water / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 2 })}</b> / {(waterGoal / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 2 })} L</span>
+        </div>
+        <div className="row water-btns">
+          <button className="chip" onClick={() => onWater(water + 250)} aria-label="250 ml water erbij">+ glas 250 ml</button>
+          <button className="chip" onClick={() => onWater(water + 500)} aria-label="500 ml water erbij">+ fles 500 ml</button>
+          {water > 0 && <button className="link" onClick={() => onWater(Math.max(0, water - 250))} aria-label="250 ml eraf">−</button>}
+        </div>
+      </div>
       <div className="bonus">
         {todayWorkouts.length ? (
           <>

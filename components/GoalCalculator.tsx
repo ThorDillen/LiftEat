@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Goals } from "@/lib/types";
 import {
-  AIMS, CM_PER_INCH, GYM_DAYS, GYM_DAYS_ORDER, KG_PER_LB, TYPICAL_WORKOUT_KCAL, calculate, validProfile, weeklyChangeKg,
+  AIMS, CM_PER_INCH, GYM_DAYS, GYM_DAYS_ORDER, KG_PER_LB, calculate, validProfile, weeklyChangeKg,
   type Aim, type HeightUnit, type Profile, type Sex, type WeightUnit,
 } from "@/lib/calc";
 import { fmt, fmt1 } from "./format";
@@ -156,7 +156,7 @@ export default function GoalCalculator({ profile, goals, onSave }: Props) {
           )}
           <p className="mu small" style={{ margin: "8px 0 0" }}>
             {trains &&
-              `Op dagen dat je een training logt, komen de calorieën van die training erbij (± ${fmt(TYPICAL_WORKOUT_KCAL)} kcal voor 75 minuten). `}
+              `Op dagen dat je een training logt, komen de calorieën van die training erbij (± ${fmt(result.trainingDayKcal - r.kcal)} kcal voor 75 minuten). `}
             {change === 0
               ? "Zo blijft je gewicht gelijk."
               : `Verwacht: ${change > 0 ? "+" : "−"}${fmt1(Math.abs(change))} kg per week.`}{" "}

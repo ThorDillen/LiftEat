@@ -1,5 +1,5 @@
 import type { Goals } from "./types";
-import { KCAL_PER_MIN } from "./workouts";
+import { kcalPerMin } from "./workouts";
 
 export type Sex = "man" | "vrouw";
 export type GymDays = "0" | "1-2" | "3-4" | "5-6" | "7";
@@ -38,8 +38,8 @@ export const AIMS: Record<Aim, { label: string; hint: string; change: number }> 
   vet: { label: "Vet verliezen", hint: "sneller afvallen, −25%", change: -0.25 },
 };
 
-/** A typical gym session in the app's own estimate (75 min × 5 kcal/min). */
-export const TYPICAL_WORKOUT_KCAL = 75 * KCAL_PER_MIN;
+/** A typical gym session: 75 minutes at a moderate intensity (MET 4.5) for this body weight. */
+export const typicalWorkoutKcal = (weightKg: number) => Math.round(75 * kcalPerMin(4.5, weightKg));
 
 export const KG_PER_LB = 0.45359237;
 export const CM_PER_INCH = 2.54;
@@ -80,13 +80,14 @@ export function calculate(p: Profile): CalcResult {
   const fat = Math.round(Math.max(p.weightKg * 0.8, (kcal * 0.2) / 9));
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
 
-  const share = (TYPICAL_WORKOUT_KCAL * GYM_DAYS[p.gymDays].perWeek) / 7;
+  const session = typicalWorkoutKcal(p.weightKg);
+  const share = (session * GYM_DAYS[p.gymDays].perWeek) / 7;
   const restKcal = round(kcal - share, 10);
   const restCarbs = Math.max(0, Math.round(carbs - (share * 0.6) / 4));
   return {
     average: { kcal, protein, carbs, fat },
     restDay: { kcal: restKcal, protein, carbs: restCarbs, fat },
-    trainingDayKcal: restKcal + TYPICAL_WORKOUT_KCAL,
+    trainingDayKcal: restKcal + session,
     maintenance: round(keep, 10),
   };
 }

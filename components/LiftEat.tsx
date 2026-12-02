@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { FoodEntry, Goals, Routine, WeightEntry, Workout } from "@/lib/types";
+import type { CustomFood, FoodEntry, Goals, Routine, WeightEntry, Workout } from "@/lib/types";
 import { DEFAULT_GOALS, clearAll, dayKey, load, replaceAll, save, type AppData } from "@/lib/storage";
 import { burned, finishWorkout, startWorkout } from "@/lib/workouts";
 import type { Profile } from "@/lib/calc";
@@ -35,6 +35,8 @@ export default function LiftEat() {
   const [weights, setWeights] = useState<WeightEntry[]>([]);
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [customExercises, setCustomExercises] = useState<string[]>([]);
+  const [customFoods, setCustomFoods] = useState<CustomFood[]>([]);
+  const [water, setWater] = useState<Record<string, number>>({});
   const [loaded, setLoaded] = useState(false);
 
   const apply = (s: AppData) => {
@@ -47,6 +49,8 @@ export default function LiftEat() {
     setWeights(s.weights);
     setRoutines(s.routines);
     setCustomExercises(s.customExercises);
+    setCustomFoods(s.customFoods);
+    setWater(s.water);
   };
 
   useEffect(() => {
@@ -130,7 +134,8 @@ export default function LiftEat() {
     () => workouts.filter((w) => dayKey(new Date(w.start_time)) === viewDay),
     [workouts, viewDay],
   );
-  const bonus = todayWorkouts.reduce((a, w) => a + burned(w), 0);
+  const bodyKg = profile?.weightKg && profile.weightKg > 0 ? profile.weightKg : undefined;
+  const bonus = todayWorkouts.reduce((a, w) => a + burned(w, bodyKg), 0);
 
   if (!loaded || !authChecked) return <div className="splash" aria-busy="true" />;
   if (sb && recovering) return <NewPassword sb={sb} onDone={() => setRecovering(false)} />;
@@ -169,6 +174,9 @@ export default function LiftEat() {
           <DaySummary
             entries={entries} goals={goals} bonus={bonus} todayWorkouts={todayWorkouts} active={active}
             day={viewDay} today={today} onDay={(d) => { setViewDay(d); setTab("food"); }}
+            water={water[viewDay] ?? 0}
+            waterGoal={Math.round(((bodyKg ?? 75) * 35) / 250) * 250}
+            onWater={(ml) => { const w = { ...water, [viewDay]: ml }; setWater(w); save({ water: w }); }}
           />
         </aside>
         <main>
@@ -187,11 +195,14 @@ export default function LiftEat() {
           </div>
           {tab === "food" && <FoodTab
               entries={entries} days={days} title={`${dayLabel(viewDay, today)} gegeten`} onChange={setDayEntries}
+              customFoods={customFoods}
+              onCustomFoods={(f) => { setCustomFoods(f); save({ customFoods: f }); }}
               previous={days[shiftDay(viewDay, -1)] ?? []} previousLabel={dayLabel(shiftDay(viewDay, -1), today).toLowerCase()}
             />}
           {tab === "train" && (
             <TrainTab
               history={workouts}
+              bodyKg={bodyKg}
               active={active}
               today={today}
               onStart={(title, plan) => updateActive(startWorkout(workouts, title, plan))}
