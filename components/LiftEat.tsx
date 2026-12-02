@@ -13,6 +13,9 @@ import Account from "./Account";
 import type { SignedInUser } from "./AccountSync";
 import { supabase } from "@/lib/supabase";
 import { startSync, type SyncStatus } from "@/lib/sync";
+import { validProfile } from "@/lib/calc";
+import AuthScreen from "./AuthScreen";
+import Onboarding from "./Onboarding";
 
 type Tab = "food" | "train" | "prog" | "account";
 
@@ -44,24 +47,35 @@ export default function LiftEat() {
   }, []);
 
   // Account: follow the sign-in state, and sync while signed in.
+  const sb = supabase();
   const [user, setUser] = useState<SignedInUser | null>(null);
+  const [authChecked, setAuthChecked] = useState(!sb);
   const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
+  /** True once the first download from the account finished (or failed), so onboarding never shows before it. */
+  const [firstSync, setFirstSync] = useState(false);
   useEffect(() => {
     const sb = supabase();
     if (!sb) return;
     const toUser = (u: { id: string; email?: string } | null | undefined) => (u ? { id: u.id, email: u.email ?? "" } : null);
-    sb.auth.getSession().then(({ data }) => setUser(toUser(data.session?.user)));
+    sb.auth.getSession().then(({ data }) => {
+      setUser(toUser(data.session?.user));
+      setAuthChecked(true);
+    });
     const { data } = sb.auth.onAuthStateChange((_event, session) => setUser(toUser(session?.user)));
     return () => data.subscription.unsubscribe();
   }, []);
   const userId = user?.id;
   useEffect(() => {
     const sb = supabase();
+    setFirstSync(false);
     if (!sb || !userId) {
       setSyncStatus(null);
       return;
     }
-    return startSync(sb, userId, apply, setSyncStatus);
+    return startSync(sb, userId, apply, (st) => {
+      setSyncStatus(st);
+      if (st.state !== "syncing") setFirstSync(true);
+    });
   }, [userId]);
 
   const entries = days[today] ?? [];
@@ -103,6 +117,15 @@ export default function LiftEat() {
   );
   const bonus = todayWorkouts.reduce((a, w) => a + burned(w), 0);
 
+  if (!loaded || !authChecked) return <div className="splash" aria-busy="true" />;
+  if (sb && !user) return <AuthScreen sb={sb} />;
+  if (sb && user && !firstSync) {
+    return <div className="splash" aria-busy="true"><span className="mu">Je gegevens ophalen…</span></div>;
+  }
+  if (!profile || !validProfile(profile)) {
+    return <Onboarding initial={profile} onDone={(p, g) => { saveProfile(p, g); setTab("food"); }} />;
+  }
+
   return (
     <div className="wrap">
       <header>
@@ -128,12 +151,6 @@ export default function LiftEat() {
       <div className="grid">
         <aside className="side">
           <DaySummary entries={entries} goals={goals} bonus={bonus} todayWorkouts={todayWorkouts} active={active} />
-          {loaded && !profile && (
-            <button className="setup" onClick={() => setTab("prog")}>
-              <b>Bereken je dagdoel</b>
-              <span className="mu small">Vul je gewicht, lengte en doel in, dan rekent de app je calorieën en macro&apos;s uit.</span>
-            </button>
-          )}
         </aside>
         <main>
           <div className="tabs" role="tablist">

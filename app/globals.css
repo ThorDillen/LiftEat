@@ -174,3 +174,22 @@ input[type="search"] { min-height: 44px; }
 .login { display: grid; gap: 10px; max-width: 360px; }
 .login input { width: 100%; }
 .seg button[role="tab"][aria-checked="true"] { background: var(--food); color: var(--on-accent); }
+
+/* Start screens: sign-in and onboarding */
+.splash { min-height: 100svh; display: grid; place-items: center; }
+.auth { min-height: 100svh; display: grid; place-items: center; padding: calc(24px + env(safe-area-inset-top, 0px)) max(5vw, 16px) calc(24px + env(safe-area-inset-bottom, 0px)); }
+.auth-box { width: min(100%, 440px); }
+.auth-logo { width: 72px; height: 72px; display: block; margin-bottom: 16px; }
+.auth-seg { display: flex; }
+.auth-seg button { flex: 1; }
+.auth-submit { justify-content: center; margin-top: 4px; }
+.onboard h1 { font-size: clamp(28px, 7vw, 36px); margin: 12px 0 8px; }
+.progress { height: 6px; border-radius: 3px; background: var(--sf2); overflow: hidden; margin-bottom: 10px; }
+.progress i { display: block; height: 100%; background: var(--food); border-radius: 3px; transition: width 0.3s; }
+.choices { display: grid; gap: 10px; margin-top: 20px; }
+.choices.five { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); }
+.big-option { min-height: 64px; place-items: center; text-align: center; font-size: 18px; }
+.big-input { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+.big-input input { width: 140px; font-size: 32px; font-weight: 800; padding: 10px 14px; }
+.onboard-nav { margin-top: 28px; }
+.onboard-nav .grow { flex: 1; justify-content: center; }

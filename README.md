@@ -4,13 +4,14 @@ Eén gratis app voor je krachttraining én je voeding. Log je sets zoals in een 
 
 ## Wat het doet
 
+- **Start:** je begint op een pagina om in te loggen of een account te maken. Ben je al ingelogd, dan ga je direct de app in. Na een nieuw account stelt de app een paar vragen (geslacht, leeftijd, lengte, gewicht, hoe vaak je naar de gym gaat, je doel) en rekent hij je dagdoel uit.
 - **Voeding:** zoek een product op naam of scan de barcode met je camera. De voedingswaarden komen gratis uit [Open Food Facts](https://openfoodfacts.org), een open database met veel Nederlandse supermarktproducten. Er is ook een lijst met basisproducten, en wat je eerder at voeg je met één tik opnieuw toe.
 - **Foto met AI (optioneel):** met een eigen Claude API-sleutel kun je ook een foto van je maaltijd laten analyseren. Zonder sleutel is dit onderdeel verborgen.
 - **Training:** start een schema (Push, Pull, Benen) of een lege training, kies oefeningen uit een bibliotheek en vink je sets af. Je gewichten van de vorige keer staan al ingevuld, na elke set start een rusttimer van 90 seconden, en nieuwe records krijgen een PR-label. Een training die bezig is blijft bewaard, ook als je de pagina sluit.
 - **Koppeling:** op een dag waarop je getraind hebt krijg je extra kcal (schatting: 5 kcal per trainingsminuut, 60% daarvan als koolhydraten).
 - **Calorieën berekenen:** vul je gewicht (kg of lbs), lengte (cm of inch), leeftijd, geslacht en hoe vaak je per week naar de gym gaat in, en kies bulken, gelijk blijven, cutten of vet verliezen. De app rekent je gemiddelde calorieën en eiwit, koolhydraten en vet per dag uit (Mifflin-St Jeor). Als doel bewaart hij een rustdag-waarde; op dagen dat je een training logt komen die calorieën erbij, zodat je week op het gemiddelde uitkomt.
 - **Voortgang:** een week met gegeten calorieën naast je tilvolume.
-- **Account:** via de knop rechtsboven: inloggen met e-mail en wachtwoord (Supabase), waarna je gegevens automatisch synchroniseren tussen je apparaten. Verder je naam, je gegevens en doel, statistieken, een back-up downloaden of terugzetten en alles wissen.
+- **Account:** via de knop rechtsboven: je account (Supabase) met automatische synchronisatie tussen je apparaten en uitloggen. Verder je naam, je gegevens en doel, statistieken, een back-up downloaden of terugzetten en alles wissen.
 - **PWA:** op je telefoon kun je hem via "Zet op beginscherm" als app gebruiken.
 
 ## Starten
