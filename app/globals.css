@@ -300,3 +300,27 @@ input[type="search"] { min-height: 44px; }
   .resume { position: static; width: 100%; max-width: 760px; margin: 0 auto 16px; box-shadow: none; }
   .wrap.single .tabbar { margin-left: auto; margin-right: auto; }
 }
+
+/* Workout logging: menu, notes, set types, supersets */
+.exhead { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+.exhead b { font-size: 17px; }
+.menubtn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--ln); background: var(--sf2); color: var(--ink); font: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+.exmenu { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding: 8px; border-radius: 12px; background: var(--sf2); }
+.exmenu button { border: 1px solid var(--ln); background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; border-radius: 10px; padding: 8px 10px; cursor: pointer; min-height: 38px; }
+.exmenu button:disabled { opacity: 0.4; cursor: default; }
+.exmenu .danger-text { color: var(--lift-ink); }
+.exnote { margin-top: 8px; min-height: 0; font-size: 15px; }
+.settype.t-warmup { color: var(--c); border-color: var(--c); }
+.settype.t-failure { color: var(--lift-ink); border-color: var(--lift); }
+.settype.t-drop { color: var(--p); border-color: var(--p); }
+.ex.ss { border-left: 4px solid var(--p); }
+.ex.ss-next { margin-bottom: 4px; border-bottom-left-radius: 4px; }
+.ss-label { font-size: 12px; font-weight: 800; color: var(--p); text-transform: none; margin-bottom: 4px; }
+.addset { flex: 1; justify-content: center; }
+.summary { border-color: var(--food); margin-bottom: 16px; }
+.stat-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stat-grid.four b { font-size: 24px; }
+.records { display: grid; gap: 8px; margin-top: 14px; }
+.record { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 15px; }
+.record .pr { margin: 0; }
+@media (max-width: 420px) { .stat-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } .record { grid-template-columns: auto minmax(0, 1fr); } .record > span:last-child { grid-column: 2; } }

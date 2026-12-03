@@ -81,10 +81,13 @@ export function personalRecords(history: Workout[]): Set<string> {
 /** A new exercise pre-filled with last time's sets (or 3 empty-ish sets). */
 export function exerciseFrom(history: Workout[], title: string): WorkoutExercise {
   const prev = previousSets(history, title);
+  // Keep the rest time chosen for this exercise last time.
+  const lastEx = [...history].sort((a, b) => b.start_time.localeCompare(a.start_time))
+    .map((w) => w.exercises.find((e) => e.title === title)).find(Boolean);
   const sets: WorkoutSet[] = prev.length
     ? prev.map((s) => ({ ...s, done: false }))
     : [0, 1, 2].map(() => ({ type: "normal", weight_kg: 20, reps: 8, done: false }));
-  return { title, sets };
+  return { title, sets, ...(lastEx?.rest !== undefined ? { rest: lastEx.rest } : {}) };
 }
 
 export interface Progression {
@@ -146,4 +149,24 @@ export function finishWorkout(w: Workout): Workout {
     end_time: new Date().toISOString(),
     exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })).filter((e) => e.sets.length),
   };
+}
+
+export interface WorkoutSummary {
+  workout: Workout;
+  minutes: number;
+  sets: number;
+  volume: number;
+  kcal: number;
+  /** New heaviest weights compared to all earlier workouts. */
+  records: { title: string; weight: number; reps: number; previous: number }[];
+}
+
+/** What a just-finished workout achieved, compared to the history before it. */
+export function summarize(done: Workout, before: Workout[], bodyKg?: number): WorkoutSummary {
+  const records = done.exercises.flatMap((e) => {
+    const top = topSet(e);
+    const prev = bestWeight(before, e.title);
+    return top && prev > 0 && top.weight_kg > prev ? [{ title: e.title, weight: top.weight_kg, reps: top.reps, previous: prev }] : [];
+  });
+  return { workout: done, minutes: Math.round(minutes(done)), sets: workingSets(done).length, volume: volume(done), kcal: burned(done, bodyKg), records };
 }

@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import type { Workout, WorkoutSet } from "@/lib/types";
 import { EXERCISES } from "@/lib/exercises";
-import { REST_SECONDS, bestWeight, exerciseFrom, minutes, previousSets, progression, volume, workingSets } from "@/lib/workouts";
+import { REST_SECONDS, bestWeight, exerciseFrom, minutes, newId, previousSets, progression, volume, workingSets } from "@/lib/workouts";
+import type { SetType, WorkoutExercise } from "@/lib/types";
 import { fmt, fmt1 } from "./format";
 
 interface Props {
@@ -21,6 +22,12 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 
 const CUSTOM = "__custom";
 
+/** Tapping the set label cycles through the set types. */
+const NEXT_TYPE: Record<SetType, SetType> = { normal: "warmup", warmup: "failure", failure: "drop", drop: "normal" };
+const TYPE_LABEL: Record<SetType, string> = { normal: "", warmup: "W", failure: "F", drop: "D" };
+const TYPE_NAME: Record<SetType, string> = { normal: "werkset", warmup: "opwarmset", failure: "tot falen", drop: "dropset" };
+const REST_OPTIONS = [0, 60, 90, 120, 180];
+
 export default function WorkoutLogger({ workout, history, onChange, onFinish, onDiscard, customExercises, onAddCustom, onSaveRoutine }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [restUntil, setRestUntil] = useState<number | null>(null);
@@ -29,6 +36,8 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
   const [customName, setCustomName] = useState("");
   const [routineName, setRoutineName] = useState<string | null>(null);
   const [saved, setSaved] = useState("");
+  const [menu, setMenu] = useState<number | null>(null);
+  const [noteOpen, setNoteOpen] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -36,10 +45,34 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
   }, []);
 
   const rest = restUntil ? Math.max(0, Math.round((restUntil - now) / 1000)) : 0;
-  const startRest = () => {
+  const startRest = (seconds = REST_SECONDS) => {
+    if (!seconds) return;
     const t = Date.now();
     setNow(t);
-    setRestUntil(t + REST_SECONDS * 1000);
+    setRestUntil(t + seconds * 1000);
+  };
+  const setEx = (ei: number, patch: Partial<WorkoutExercise>) =>
+    onChange({ ...workout, exercises: workout.exercises.map((e, i) => (i === ei ? { ...e, ...patch } : e)) });
+  const move = (ei: number, by: number) => {
+    const to = ei + by;
+    if (to < 0 || to >= workout.exercises.length) return;
+    const list = [...workout.exercises];
+    [list[ei], list[to]] = [list[to], list[ei]];
+    onChange({ ...workout, exercises: list });
+    setMenu(to);
+  };
+  /** Link an exercise with the next one as a superset, or unlink them. */
+  const toggleSuperset = (ei: number) => {
+    const a = workout.exercises[ei], b = workout.exercises[ei + 1];
+    if (!b) return;
+    const linked = a.superset && a.superset === b.superset;
+    const id = a.superset ?? b.superset ?? newId();
+    onChange({
+      ...workout,
+      exercises: workout.exercises.map((e, i) =>
+        i === ei + 1 ? { ...e, superset: linked ? undefined : id }
+          : i === ei ? { ...e, superset: linked && workout.exercises[ei - 1]?.superset !== a.superset ? undefined : id } : e),
+    });
   };
 
   const setSet = (ei: number, si: number, patch: Partial<WorkoutSet>) => {
@@ -49,7 +82,7 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
         i === ei ? { ...e, sets: e.sets.map((s, j) => (j === si ? { ...s, ...patch } : s)) } : e,
       ),
     });
-    if (patch.done) startRest();
+    if (patch.done) startRest(workout.exercises[ei].rest ?? REST_SECONDS);
   };
   const addSet = (ei: number) =>
     onChange({
@@ -90,7 +123,7 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
               Rust {clock(rest)}
             </button>
           ) : (
-            <button className="btn" onClick={startRest}>Rust 1:30</button>
+            <button className="btn" onClick={() => startRest()}>Rust 1:30</button>
           )}
           <button className="btn lift" onClick={() => setConfirm("finish")}>Klaar</button>
         </div>
@@ -122,12 +155,38 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
         const best = bestWeight(history, e.title);
         const tip = progression(history, e.title);
         const tipApplied = tip?.weight != null && e.sets.filter((s) => s.type !== "warmup" && !s.done).every((s) => s.weight_kg === tip.weight);
+        const inSuperset = !!e.superset && (workout.exercises[ei - 1]?.superset === e.superset || workout.exercises[ei + 1]?.superset === e.superset);
+        const linkedToNext = !!e.superset && workout.exercises[ei + 1]?.superset === e.superset;
+        const rest = e.rest ?? REST_SECONDS;
         return (
-          <div className="ex" key={ei}>
-            <div className="woh">
+          <div className={`ex${inSuperset ? " ss" : ""}${linkedToNext ? " ss-next" : ""}`} key={ei}>
+            {inSuperset && workout.exercises[ei - 1]?.superset !== e.superset && <div className="ss-label">Superset</div>}
+            <div className="exhead">
               <b>{e.title}</b>
-              <span className="mu small">{best ? `Record ${fmt1(best)} kg` : "Eerste keer"}</span>
+              <span className="mu small nowrap">{best ? `Record ${fmt1(best)} kg` : "Eerste keer"}</span>
+              <button className="menubtn" aria-label={`opties ${e.title}`} aria-expanded={menu === ei} onClick={() => setMenu(menu === ei ? null : ei)}>⋯</button>
             </div>
+            {menu === ei && (
+              <div className="exmenu">
+                <button onClick={() => { setNoteOpen({ ...noteOpen, [ei]: true }); setMenu(null); }}>Notitie</button>
+                <button onClick={() => setEx(ei, { rest: REST_OPTIONS[(REST_OPTIONS.indexOf(rest) + 1) % REST_OPTIONS.length] })}>
+                  Rust: {rest ? clock(rest) : "uit"}
+                </button>
+                {ei < workout.exercises.length - 1 && (
+                  <button onClick={() => toggleSuperset(ei)}>{linkedToNext ? "Superset opheffen" : "Superset met volgende"}</button>
+                )}
+                <button onClick={() => move(ei, -1)} disabled={ei === 0}>Omhoog</button>
+                <button onClick={() => move(ei, 1)} disabled={ei === workout.exercises.length - 1}>Omlaag</button>
+                <button className="danger-text" onClick={() => { removeExercise(ei); setMenu(null); }}>Verwijderen</button>
+              </div>
+            )}
+            {(noteOpen[ei] || e.notes) && (
+              <textarea
+                className="exnote" rows={2} placeholder="Notitie, bijv. stoelhoogte 4" value={e.notes ?? ""}
+                aria-label={`notitie ${e.title}`} onChange={(ev) => setEx(ei, { notes: ev.target.value })}
+                onBlur={(ev) => { if (!ev.target.value.trim()) { setEx(ei, { notes: undefined }); setNoteOpen({ ...noteOpen, [ei]: false }); } }}
+              />
+            )}
             {tip && (
               <div className="tip">
                 <span>
@@ -162,11 +221,12 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
                       <tr key={si} className={s.done ? "done" : ""}>
                         <td>
                           <button
-                            className={`settype${s.type === "warmup" ? " w" : ""}`}
-                            title="Wissel tussen opwarmset en werkset"
-                            onClick={() => setSet(ei, si, { type: s.type === "warmup" ? "normal" : "warmup" })}
+                            className={`settype t-${s.type}`}
+                            title={`${TYPE_NAME[s.type]} (tik om te wisselen: werkset, opwarm, tot falen, dropset)`}
+                            aria-label={`set ${si + 1}: ${TYPE_NAME[s.type]}, tik om te wisselen`}
+                            onClick={() => setSet(ei, si, { type: NEXT_TYPE[s.type] })}
                           >
-                            {s.type === "warmup" ? "W" : e.sets.slice(0, si + 1).filter((x) => x.type !== "warmup").length}
+                            {TYPE_LABEL[s.type] || e.sets.slice(0, si + 1).filter((x) => x.type !== "warmup").length}
                           </button>
                           {pr && <span className="pr">PR</span>}
                         </td>
@@ -198,8 +258,8 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
               </table>
             </div>
             <div className="row" style={{ marginTop: 8 }}>
-              <button className="btn" onClick={() => addSet(ei)}>+ Set</button>
-              <button className="link" onClick={() => removeExercise(ei)}>Oefening verwijderen</button>
+              <button className="btn addset" onClick={() => addSet(ei)}>+ Set</button>
+              <span className="mu small">Rust {rest ? clock(rest) : "uit"}</span>
             </div>
           </div>
         );

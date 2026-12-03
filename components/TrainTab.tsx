@@ -3,9 +3,10 @@
 import { useState } from "react";
 import type { Routine, Workout } from "@/lib/types";
 import { ROUTINES } from "@/lib/exercises";
-import { burned, minutes, newId, personalRecords, topSet, volume, workingSets } from "@/lib/workouts";
+import { burned, minutes, newId, personalRecords, topSet, volume, workingSets, type WorkoutSummary } from "@/lib/workouts";
 import { dayKey } from "@/lib/storage";
 import WorkoutLogger from "./WorkoutLogger";
+import WorkoutSummaryCard from "./WorkoutSummaryCard";
 import ExerciseProgress from "./ExerciseProgress";
 import { fmt, fmt1 } from "./format";
 
@@ -13,6 +14,8 @@ interface Props {
   history: Workout[];
   /** Body weight for the calorie estimate. */
   bodyKg?: number;
+  summary: WorkoutSummary | null;
+  onCloseSummary: () => void;
   active: Workout | null;
   today: string;
   onStart: (title: string, plan?: string[]) => void;
@@ -27,7 +30,7 @@ interface Props {
 }
 
 export default function TrainTab({
-  history, bodyKg, active, today, onStart, onChange, onFinish, onDiscard, onDelete, routines, onRoutines, customExercises, onAddCustom,
+  history, bodyKg, summary, onCloseSummary, active, today, onStart, onChange, onFinish, onDiscard, onDelete, routines, onRoutines, customExercises, onAddCustom,
 }: Props) {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -53,6 +56,7 @@ export default function TrainTab({
 
   return (
     <section>
+      {summary && <WorkoutSummaryCard summary={summary} onClose={onCloseSummary} />}
       <div className="card">
         <h2>Training starten</h2>
         {routines.length > 0 && (

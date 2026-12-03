@@ -35,7 +35,8 @@ export interface AnalyzeResponse {
   note: string;
 }
 
-export type SetType = "normal" | "warmup";
+/** W = warm-up (not counted), F = to failure, D = drop set; F and D count as working sets. */
+export type SetType = "normal" | "warmup" | "failure" | "drop";
 
 export interface WorkoutSet {
   type: SetType;
@@ -48,6 +49,12 @@ export interface WorkoutSet {
 export interface WorkoutExercise {
   title: string;
   sets: WorkoutSet[];
+  /** Free text, e.g. seat height or how it felt. */
+  notes?: string;
+  /** Rest after a set in seconds (0 = no timer). Default 90. */
+  rest?: number;
+  /** Exercises with the same id are done as a superset. */
+  superset?: string;
 }
 
 export interface Workout {

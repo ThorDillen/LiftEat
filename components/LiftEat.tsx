@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CustomFood, FoodEntry, Goals, Routine, WeightEntry, Workout } from "@/lib/types";
 import { DEFAULT_GOALS, clearAll, dayKey, load, replaceAll, save, type AppData } from "@/lib/storage";
-import { burned, finishWorkout, startWorkout } from "@/lib/workouts";
+import { burned, finishWorkout, startWorkout, summarize, type WorkoutSummary } from "@/lib/workouts";
 import type { Profile } from "@/lib/calc";
 import DaySummary from "./DaySummary";
 import FoodTab from "./FoodTab";
@@ -117,9 +117,12 @@ export default function LiftEat() {
     setActive(w);
     save({ active: w });
   };
+  const [summary, setSummary] = useState<WorkoutSummary | null>(null);
   const finish = () => {
     if (!active) return;
     const done = finishWorkout(active);
+    if (done.exercises.length) setSummary(summarize(done, workouts, profile?.weightKg));
+    window.scrollTo({ top: 0 });
     const next = done.exercises.length ? [...workouts, done] : workouts;
     setWorkouts(next);
     setActive(null);
@@ -199,6 +202,8 @@ export default function LiftEat() {
             <TrainTab
               history={workouts}
               bodyKg={bodyKg}
+              summary={summary}
+              onCloseSummary={() => setSummary(null)}
               active={active}
               today={today}
               onStart={(title, plan) => updateActive(startWorkout(workouts, title, plan))}
