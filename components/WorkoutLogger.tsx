@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { Workout, WorkoutSet } from "@/lib/types";
-import { EXERCISES } from "@/lib/exercises";
+import ExercisePicker from "./ExercisePicker";
+import ExerciseDetail from "./ExerciseDetail";
 import { REST_SECONDS, bestWeight, exerciseFrom, minutes, newId, previousSets, progression, volume, workingSets } from "@/lib/workouts";
 import type { SetType, WorkoutExercise } from "@/lib/types";
 import { fmt, fmt1 } from "./format";
@@ -20,7 +21,6 @@ interface Props {
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-const CUSTOM = "__custom";
 
 /** Tapping the set label cycles through the set types. */
 const NEXT_TYPE: Record<SetType, SetType> = { normal: "warmup", warmup: "failure", failure: "drop", drop: "normal" };
@@ -31,9 +31,9 @@ const REST_OPTIONS = [0, 60, 90, 120, 180];
 export default function WorkoutLogger({ workout, history, onChange, onFinish, onDiscard, customExercises, onAddCustom, onSaveRoutine }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [restUntil, setRestUntil] = useState<number | null>(null);
-  const [newEx, setNewEx] = useState(EXERCISES.Borst[0]);
+  const [picking, setPicking] = useState(false);
+  const [detail, setDetail] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"finish" | "discard" | null>(null);
-  const [customName, setCustomName] = useState("");
   const [routineName, setRoutineName] = useState<string | null>(null);
   const [saved, setSaved] = useState("");
   const [menu, setMenu] = useState<number | null>(null);
@@ -148,7 +148,7 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
         </div>
       )}
 
-      {workout.exercises.length === 0 && <div className="empty">Voeg hieronder je eerste oefening toe.</div>}
+      {workout.exercises.length === 0 && <div className="empty">Voeg je eerste oefening toe met de knop hieronder.</div>}
 
       {workout.exercises.map((e, ei) => {
         const prev = previousSets(history, e.title);
@@ -162,7 +162,7 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
           <div className={`ex${inSuperset ? " ss" : ""}${linkedToNext ? " ss-next" : ""}`} key={ei}>
             {inSuperset && workout.exercises[ei - 1]?.superset !== e.superset && <div className="ss-label">Superset</div>}
             <div className="exhead">
-              <b>{e.title}</b>
+              <button className="extitle" onClick={() => setDetail(e.title)} title="Bekijk geschiedenis en records">{e.title}</button>
               <span className="mu small nowrap">{best ? `Record ${fmt1(best)} kg` : "Eerste keer"}</span>
               <button className="menubtn" aria-label={`opties ${e.title}`} aria-expanded={menu === ei} onClick={() => setMenu(menu === ei ? null : ei)}>⋯</button>
             </div>
@@ -265,45 +265,18 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
         );
       })}
 
-      <div className="row">
-        <select value={newEx} onChange={(e) => setNewEx(e.target.value)} aria-label="oefening">
-          {Object.entries(EXERCISES).map(([group, list]) => (
-            <optgroup key={group} label={group}>
-              {list.map((x) => <option key={x}>{x}</option>)}
-            </optgroup>
-          ))}
-          {customExercises.length > 0 && (
-            <optgroup label="Eigen oefeningen">
-              {customExercises.map((x) => <option key={x}>{x}</option>)}
-            </optgroup>
-          )}
-          <option value={CUSTOM}>+ Eigen oefening…</option>
-        </select>
-        {newEx === CUSTOM ? (
-          <form
-            className="row"
-            onSubmit={(ev) => {
-              ev.preventDefault();
-              const n = customName.trim().slice(0, 60);
-              if (!n) return;
-              onAddCustom(n);
-              onChange({ ...workout, exercises: [...workout.exercises, exerciseFrom(history, n)] });
-              setCustomName("");
-              setNewEx(n);
-            }}
-          >
-            <input autoFocus value={customName} onChange={(ev) => setCustomName(ev.target.value)} placeholder="Naam, bijv. Hip thrust" aria-label="naam eigen oefening" />
-            <button className="btn lift" disabled={!customName.trim()}>Toevoegen</button>
-          </form>
-        ) : (
-          <button
-            className="btn lift"
-            onClick={() => onChange({ ...workout, exercises: [...workout.exercises, exerciseFrom(history, newEx)] })}
-          >
-            + Oefening
-          </button>
-        )}
-      </div>
+      <button className="btn lift addex" onClick={() => setPicking(true)}>+ Oefening toevoegen</button>
+      {picking && (
+        <ExercisePicker
+          history={history} customExercises={customExercises} onAddCustom={onAddCustom}
+          onClose={() => setPicking(false)}
+          onPick={(names) => {
+            onChange({ ...workout, exercises: [...workout.exercises, ...names.map((n) => exerciseFrom(history, n))] });
+            setPicking(false);
+          }}
+        />
+      )}
+      {detail && <ExerciseDetail name={detail} history={history} onClose={() => setDetail(null)} />}
 
       <div className="row" style={{ marginTop: 16 }}>
         {routineName === null ? (

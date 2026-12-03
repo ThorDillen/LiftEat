@@ -170,3 +170,48 @@ export function summarize(done: Workout, before: Workout[], bodyKg?: number): Wo
   });
   return { workout: done, minutes: Math.round(minutes(done)), sets: workingSets(done).length, volume: volume(done), kcal: burned(done, bodyKg), records };
 }
+
+/** Estimated one-rep max (Epley). Only meaningful up to about 12 reps. */
+export const e1rm = (kg: number, reps: number) => (reps <= 1 ? kg : kg * (1 + Math.min(reps, 12) / 30));
+
+export interface ExerciseSession {
+  workoutId: string;
+  date: string;
+  start: string;
+  /** Done working sets in this session. */
+  sets: WorkoutSet[];
+  top: number;
+  topReps: number;
+  est: number;
+}
+
+/** Every finished session of an exercise, oldest first. */
+export function exerciseSessions(history: Workout[], title: string): ExerciseSession[] {
+  const out: ExerciseSession[] = [];
+  for (const w of history) {
+    const e = w.exercises.find((x) => x.title === title);
+    const sets = e?.sets.filter((s) => s.done && s.type !== "warmup") ?? [];
+    if (!sets.length) continue;
+    const top = sets.reduce((b, s) => (s.weight_kg > b.weight_kg || (s.weight_kg === b.weight_kg && s.reps > b.reps) ? s : b));
+    const d = new Date(w.start_time);
+    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    out.push({ workoutId: w.id, date, start: w.start_time, sets, top: top.weight_kg, topReps: top.reps, est: Math.max(...sets.map((s) => e1rm(s.weight_kg, s.reps))) });
+  }
+  return out.sort((a, b) => a.start.localeCompare(b.start));
+}
+
+/** Personal records for one exercise. */
+export function exerciseRecords(sessions: ExerciseSession[]) {
+  const all = sessions.flatMap((s) => s.sets);
+  if (!all.length) return null;
+  const heaviest = all.reduce((b, s) => (s.weight_kg > b.weight_kg || (s.weight_kg === b.weight_kg && s.reps > b.reps) ? s : b));
+  const bestSetVolume = all.reduce((b, s) => (s.weight_kg * s.reps > b.weight_kg * b.reps ? s : b));
+  return {
+    heaviest,
+    bestE1rm: Math.max(...sessions.map((s) => s.est)),
+    bestSetVolume,
+    mostReps: Math.max(...all.map((s) => s.reps)),
+    bestSessionVolume: Math.max(...sessions.map((s) => s.sets.reduce((a, x) => a + x.weight_kg * x.reps, 0))),
+    sessions: sessions.length,
+  };
+}

@@ -8,6 +8,8 @@ import { dayKey } from "@/lib/storage";
 import WorkoutLogger from "./WorkoutLogger";
 import WorkoutSummaryCard from "./WorkoutSummaryCard";
 import ExerciseProgress from "./ExerciseProgress";
+import ExercisePicker from "./ExercisePicker";
+import ExerciseDetail from "./ExerciseDetail";
 import { fmt, fmt1 } from "./format";
 
 interface Props {
@@ -34,6 +36,8 @@ export default function TrainTab({
 }: Props) {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
+  const [detail, setDetail] = useState<string | null>(null);
 
   if (active) {
     return (
@@ -89,6 +93,17 @@ export default function TrainTab({
           Je gewichten van de vorige keer staan al ingevuld. Sla een training op als schema om hem hier terug te zien.
         </p>
       </div>
+
+      <button className="btn wide-btn" style={{ marginTop: 16 }} onClick={() => setBrowsing(true)}>
+        Oefeningen <span className="mu small">· bibliotheek, records en geschiedenis</span>
+      </button>
+      {browsing && (
+        <ExercisePicker
+          history={history} customExercises={customExercises} onAddCustom={onAddCustom}
+          onClose={() => setBrowsing(false)} onOpen={(n) => setDetail(n)}
+        />
+      )}
+      {detail && <ExerciseDetail name={detail} history={history} onClose={() => setDetail(null)} />}
 
       <ExerciseProgress history={history} />
 
