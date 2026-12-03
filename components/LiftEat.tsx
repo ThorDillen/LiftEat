@@ -134,6 +134,45 @@ export default function LiftEat() {
     setActive(null);
     save({ workouts: next, active: null });
   };
+  /** Own exercises: add, change (a new name carries over to history and plans) and remove. */
+  const addCustom = (n: string, info?: CustomExerciseInfo) => {
+    const next = customExercises.includes(n) ? customExercises : [...customExercises, n];
+    const nextInfo = info ? { ...customExerciseInfo, [n]: info } : customExerciseInfo;
+    setCustomExercises(next);
+    setCustomExerciseInfo(nextInfo);
+    save({ customExercises: next, customExerciseInfo: nextInfo, deletedExercises: load().deletedExercises.filter((x) => x !== n) });
+  };
+  const editCustom = (old: string, n: string, info: CustomExerciseInfo) => {
+    const nextList = customExercises.map((x) => (x === old ? n : x));
+    const { [old]: _gone, ...rest } = customExerciseInfo;
+    void _gone;
+    const nextInfo = { ...rest, [n]: info };
+    const patch: Partial<AppData> = { customExercises: nextList, customExerciseInfo: nextInfo };
+    if (n !== old) {
+      const rename = (w: Workout): Workout => ({ ...w, exercises: w.exercises.map((e) => (e.title === old ? { ...e, title: n } : e)) });
+      const nextWorkouts = workouts.map(rename);
+      const nextActive = active ? rename(active) : null;
+      const nextRoutines = routines.map((r) => ({ ...r, exercises: r.exercises.map((x) => (x === old ? n : x)) }));
+      setWorkouts(nextWorkouts);
+      setActive(nextActive);
+      setRoutines(nextRoutines);
+      Object.assign(patch, {
+        workouts: nextWorkouts, active: nextActive, routines: nextRoutines,
+        deletedExercises: [...load().deletedExercises.filter((x) => x !== n), old].slice(-500),
+      });
+    }
+    setCustomExercises(nextList);
+    setCustomExerciseInfo(nextInfo);
+    save(patch);
+  };
+  const deleteCustom = (n: string) => {
+    const nextList = customExercises.filter((x) => x !== n);
+    const { [n]: _gone, ...nextInfo } = customExerciseInfo;
+    void _gone;
+    setCustomExercises(nextList);
+    setCustomExerciseInfo(nextInfo);
+    save({ customExercises: nextList, customExerciseInfo: nextInfo, deletedExercises: [...load().deletedExercises, n].slice(-500) });
+  };
   const remove = (id: string) => {
     const next = workouts.filter((w) => w.id !== id);
     setWorkouts(next);
@@ -224,13 +263,9 @@ export default function LiftEat() {
               onRoutines={(r) => { setRoutines(r); save({ routines: r }); }}
               customExercises={customExercises}
               customExerciseInfo={customExerciseInfo}
-              onAddCustom={(n, info) => {
-                const next = customExercises.includes(n) ? customExercises : [...customExercises, n];
-                const nextInfo = info ? { ...customExerciseInfo, [n]: info } : customExerciseInfo;
-                setCustomExercises(next);
-                setCustomExerciseInfo(nextInfo);
-                save({ customExercises: next, customExerciseInfo: nextInfo });
-              }}
+              onAddCustom={addCustom}
+              onEditCustom={editCustom}
+              onDeleteCustom={deleteCustom}
             />
           )}
           {tab === "account" && (

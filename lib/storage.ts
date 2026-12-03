@@ -26,6 +26,8 @@ export interface AppData {
   /** Exercise names the person added to the library. */
   customExercises: string[];
   customExerciseInfo: Record<string, CustomExerciseInfo>;
+  /** Own exercises removed or renamed, so syncing never brings the old one back. */
+  deletedExercises: string[];
   /** Products the person added. */
   customFoods: CustomFood[];
   /** Water drunk per day (YYYY-MM-DD → ml). */
@@ -41,7 +43,7 @@ export interface AppData {
 }
 
 export const DEFAULT_GOALS: Goals = { kcal: 2400, protein: 160, carbs: 260, fat: 75 };
-const EMPTY: AppData = { days: {}, goals: DEFAULT_GOALS, workouts: [], active: null, profile: null, name: "", weights: [], routines: [], customExercises: [], customExerciseInfo: {}, customFoods: [], water: {}, savedMeals: [], favorites: [], deletedWorkouts: [], updatedAt: 0 };
+const EMPTY: AppData = { days: {}, goals: DEFAULT_GOALS, workouts: [], active: null, profile: null, name: "", weights: [], routines: [], customExercises: [], customExerciseInfo: {}, deletedExercises: [], customFoods: [], water: {}, savedMeals: [], favorites: [], deletedWorkouts: [], updatedAt: 0 };
 
 const KEY = "lifteat:v1";
 
@@ -60,6 +62,7 @@ export function load(): AppData {
         weights: Array.isArray(s.weights) ? s.weights : [],
         routines: Array.isArray(s.routines) ? s.routines : [],
         customExercises: Array.isArray(s.customExercises) ? s.customExercises : [],
+        deletedExercises: Array.isArray(s.deletedExercises) ? s.deletedExercises : [],
         customExerciseInfo: s.customExerciseInfo && typeof s.customExerciseInfo === "object" ? s.customExerciseInfo : {},
         customFoods: Array.isArray(s.customFoods) ? s.customFoods : [],
         water: s.water && typeof s.water === "object" ? s.water : {},
@@ -113,6 +116,7 @@ export function parseBackup(text: string): AppData | null {
       weights: Array.isArray(d.weights) ? d.weights : [],
       routines: Array.isArray(d.routines) ? d.routines : [],
       customExercises: Array.isArray(d.customExercises) ? d.customExercises : [],
+      deletedExercises: Array.isArray(d.deletedExercises) ? d.deletedExercises : [],
       customExerciseInfo: d.customExerciseInfo && typeof d.customExerciseInfo === "object" ? d.customExerciseInfo : {},
       customFoods: Array.isArray(d.customFoods) ? d.customFoods : [],
       water: d.water && typeof d.water === "object" ? d.water : {},

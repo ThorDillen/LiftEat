@@ -510,3 +510,7 @@ input[type="search"] { min-height: 44px; }
 .sheet .field textarea, .sheet .field input { width: 100%; }
 .add-own { width: 100%; justify-content: center; margin-top: 10px; border-style: dashed; border-color: color-mix(in srgb, var(--food) 55%, var(--ln)); color: var(--food-ink); font-weight: 700; }
 .own-tag { margin-left: 6px; font-size: 11px; font-weight: 800; letter-spacing: .04em; padding: 2px 6px; border-radius: 6px; vertical-align: 2px; background: color-mix(in srgb, var(--food) 18%, var(--sf)); color: var(--food-ink); }
+.own-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+.own-actions .btn { justify-content: center; }
+.danger-outline { color: var(--lift-ink); border-color: color-mix(in srgb, var(--lift) 50%, var(--ln)); }
+.chips.wrap { flex-wrap: wrap; overflow: visible; }

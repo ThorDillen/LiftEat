@@ -59,10 +59,12 @@ interface Props {
   customExercises: string[];
   onAddCustom: (name: string, info?: CustomExerciseInfo) => void;
   customExerciseInfo: Record<string, CustomExerciseInfo>;
+  onEditCustom: (old: string, name: string, info: CustomExerciseInfo) => void;
+  onDeleteCustom: (name: string) => void;
 }
 
 export default function TrainTab({
-  history, bodyKg, summary, onCloseSummary, active, today, onStart, onChange, onFinish, onDiscard, onMinimize, onDelete, routines, onRoutines, customExercises, customExerciseInfo, onAddCustom,
+  history, bodyKg, summary, onCloseSummary, active, today, onStart, onChange, onFinish, onDiscard, onMinimize, onDelete, routines, onRoutines, customExercises, customExerciseInfo, onAddCustom, onEditCustom, onDeleteCustom,
 }: Props) {
   const [deleting, setDeleting] = useState<Workout | null>(null);
   const [woMenu, setWoMenu] = useState<string | null>(null);
@@ -76,6 +78,7 @@ export default function TrainTab({
       <WorkoutLogger
         workout={active} history={history} onChange={onChange} onFinish={onFinish} onDiscard={onDiscard} onMinimize={onMinimize}
         customExercises={customExercises} customExerciseInfo={customExerciseInfo} onAddCustom={onAddCustom}
+        onEditCustom={onEditCustom} onDeleteCustom={onDeleteCustom}
         onSaveRoutine={(name, exercises) => {
           // Same name replaces the old plan.
           const rest = routines.filter((r) => r.name.toLowerCase() !== name.toLowerCase());
@@ -148,7 +151,14 @@ export default function TrainTab({
           onClose={() => setBrowsing(false)} onOpen={(n) => setDetail(n)}
         />
       )}
-      {detail && <ExerciseDetail name={detail} history={history} onClose={() => setDetail(null)} />}
+      {detail && (
+        <ExerciseDetail
+          name={detail} history={history} onClose={() => setDetail(null)}
+          customExercises={customExercises} customExerciseInfo={customExerciseInfo}
+          onEditCustom={(o, n, i) => { onEditCustom(o, n, i); setDetail(n); }}
+          onDeleteCustom={(n) => { onDeleteCustom(n); setDetail(null); }}
+        />
+      )}
 
       <ExerciseProgress history={history} />
 

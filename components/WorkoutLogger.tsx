@@ -20,6 +20,8 @@ interface Props {
   customExercises: string[];
   onAddCustom: (name: string, info?: CustomExerciseInfo) => void;
   customExerciseInfo: Record<string, CustomExerciseInfo>;
+  onEditCustom: (old: string, name: string, info: CustomExerciseInfo) => void;
+  onDeleteCustom: (name: string) => void;
   onSaveRoutine: (name: string, exercises: string[]) => void;
 }
 
@@ -36,7 +38,7 @@ const REST_OPTIONS = [0, 60, 90, 120, 180, 240];
 let restState: { until: number; total: number } | null = null;
 
 export default function WorkoutLogger({
-  workout, history, onChange, onFinish, onDiscard, onMinimize, customExercises, customExerciseInfo, onAddCustom, onSaveRoutine,
+  workout, history, onChange, onFinish, onDiscard, onMinimize, customExercises, customExerciseInfo, onAddCustom, onEditCustom, onDeleteCustom, onSaveRoutine,
 }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [rest, setRestState] = useState(restState);
@@ -305,7 +307,14 @@ export default function WorkoutLogger({
           }}
         />
       )}
-      {detail && <ExerciseDetail name={detail} history={history} onClose={() => setDetail(null)} />}
+      {detail && (
+        <ExerciseDetail
+          name={detail} history={history} onClose={() => setDetail(null)}
+          customExercises={customExercises} customExerciseInfo={customExerciseInfo}
+          onEditCustom={(o, n, i) => { onEditCustom(o, n, i); setDetail(n); }}
+          onDeleteCustom={(n) => { onDeleteCustom(n); setDetail(null); }}
+        />
+      )}
 
       {confirm === "finish" && (
         <ConfirmDialog

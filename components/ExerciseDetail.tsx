@@ -1,6 +1,9 @@
 "use client";
 
-import type { Workout } from "@/lib/types";
+import type { CustomExerciseInfo, Workout } from "@/lib/types";
+import { LIBRARY } from "@/lib/exercises";
+import CustomExerciseForm from "./CustomExerciseForm";
+import ConfirmDialog from "./ConfirmDialog";
 import { infoFor } from "@/lib/exercises";
 import { howTo } from "@/lib/howto";
 import HowToSlides from "./HowToSlides";
@@ -15,12 +18,25 @@ import { fmt, fmt1 } from "./format";
 const longDate = (iso: string) => new Date(iso).toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 
 /** One exercise: records, progress chart and every session. */
-export default function ExerciseDetail({ name, history, onClose }: { name: string; history: Workout[]; onClose: () => void }) {
+interface Props {
+  name: string;
+  history: Workout[];
+  onClose: () => void;
+  customExercises?: string[];
+  customExerciseInfo?: Record<string, CustomExerciseInfo>;
+  onEditCustom?: (old: string, name: string, info: CustomExerciseInfo) => void;
+  onDeleteCustom?: (name: string) => void;
+}
+
+export default function ExerciseDetail({ name, history, onClose, customExercises, customExerciseInfo, onEditCustom, onDeleteCustom }: Props) {
   const info = infoFor(name);
   const sessions = exerciseSessions(history, name);
   const rec = exerciseRecords(sessions);
   const how = howTo(name);
-  const own = info ? undefined : load().customExerciseInfo[name];
+  const own = info ? undefined : (customExerciseInfo ?? load().customExerciseInfo)[name];
+  const isOwn = !info && (customExercises ?? load().customExercises).includes(name);
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const ownSteps = (own?.steps ?? "").split("\n").map((x) => x.trim()).filter(Boolean);
   const primary = how?.primary ?? (own ? [own.muscle] : []);
   const secondary = how?.secondary ?? [];
@@ -38,6 +54,7 @@ export default function ExerciseDetail({ name, history, onClose }: { name: strin
   const avg = sessions.length ? sessions.reduce((a, x) => a + x.top, 0) / sessions.length : 0;
 
   return (
+    <>
     <Sheet title={name} onClose={onClose}>
       <p className="mu" style={{ marginTop: 0 }}>{info ? `${info.muscle} · ${info.equipment}` : ["Eigen oefening", own?.muscle, own?.equipment].filter(Boolean).join(" · ")}</p>
       {(how || own) && (
@@ -118,7 +135,34 @@ export default function ExerciseDetail({ name, history, onClose }: { name: strin
           ))}
         </>
       )}
+      {isOwn && (onEditCustom || onDeleteCustom) && (
+        <div className="own-actions">
+          {onEditCustom && <button className="btn" onClick={() => setEditing(true)}>Aanpassen</button>}
+          {onDeleteCustom && <button className="btn danger-outline" onClick={() => setDeleting(true)}>Verwijderen</button>}
+        </div>
+      )}
       {how && <p className="mu small" style={{ marginTop: 20 }}>Foto&apos;s: free-exercise-db (publiek domein).</p>}
     </Sheet>
+    {editing && onEditCustom && (
+      <CustomExerciseForm
+        initialName={name}
+        initial={own ?? { muscle: "" }}
+        taken={[...LIBRARY.map((e) => e.name), ...(customExercises ?? [])].filter((x) => x !== name)}
+        onClose={() => setEditing(false)}
+        onSave={(n, i) => { setEditing(false); onEditCustom(name, n, i); }}
+      />
+    )}
+    {deleting && onDeleteCustom && (
+      <ConfirmDialog
+        title={`${name} verwijderen?`}
+        text={sessions.length
+          ? `De oefening verdwijnt uit je lijst. Je ${sessions.length === 1 ? "training" : `${sessions.length} trainingen`} met deze oefening blijven staan in je geschiedenis.`
+          : "De oefening verdwijnt uit je lijst."}
+        confirmLabel="Verwijderen" tone="danger"
+        onConfirm={() => { setDeleting(false); onDeleteCustom(name); }}
+        onCancel={() => setDeleting(false)}
+      />
+    )}
+    </>
   );
 }
