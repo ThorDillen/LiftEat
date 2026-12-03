@@ -100,3 +100,19 @@ export interface CustomFood {
   /** Barcode, when it was added after a scan that found nothing. */
   code?: string;
 }
+
+/** A combination of foods saved to add again in one tap. */
+export interface SavedMeal {
+  id: string;
+  name: string;
+  items: Omit<FoodEntry, "id" | "meal" | "photo">[];
+}
+
+/** A product starred as favorite (values per 100 g). */
+export interface FavoriteFood {
+  code: string;
+  name: string;
+  brand: string;
+  per100: { kcal: number; protein: number; carbs: number; fat: number; fiber?: number; sugar?: number; salt?: number };
+  serving: number | null;
+}

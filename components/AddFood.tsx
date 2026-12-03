@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MEALS, type CustomFood, type FoodEntry, type Meal } from "@/lib/types";
+import { MEALS, type CustomFood, type FavoriteFood, type FoodEntry, type Meal, type SavedMeal } from "@/lib/types";
 import type { Product, ProductHit } from "@/lib/off";
 import { isBarcode } from "@/lib/off";
 import { FOODS } from "@/lib/foods";
@@ -19,6 +19,10 @@ interface Props {
   onCustomFoods: (foods: CustomFood[]) => void;
   /** A photo of a meal, to be recognized by the AI. */
   onPhoto: (file: File) => void;
+  savedMeals: SavedMeal[];
+  onSavedMeals: (m: SavedMeal[]) => void;
+  favorites: FavoriteFood[];
+  onFavorites: (f: FavoriteFood[]) => void;
 }
 
 /** A pick from the basic list or from earlier entries needs no network call. */
@@ -47,7 +51,10 @@ function recentProducts(days: Record<string, FoodEntry[]>): Product[] {
 
 const fromCustom = (f: CustomFood): Product => ({ code: `custom:${f.id}`, name: f.name, brand: "", per100: f.per100, serving: f.serving });
 
-export default function AddFood({ days, onAdd, customFoods, onCustomFoods, onPhoto }: Props) {
+export default function AddFood({
+  days, onAdd, customFoods, onCustomFoods, onPhoto, savedMeals, onSavedMeals, favorites, onFavorites,
+}: Props) {
+  const [mealToAdd, setMealToAdd] = useState<SavedMeal | null>(null);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<ProductHit[]>([]);
   const [searching, setSearching] = useState(false);
@@ -203,7 +210,21 @@ export default function AddFood({ days, onAdd, customFoods, onCustomFoods, onPho
       ) : picked ? (
         <div className="picked">
           <div className="woh">
-            <b>{picked.name}</b>
+            <b>
+              <button
+                className={`star${favorites.some((f) => f.code === picked.code) ? " on" : ""}`}
+                aria-label={favorites.some((f) => f.code === picked.code) ? "uit favorieten" : "als favoriet bewaren"}
+                aria-pressed={favorites.some((f) => f.code === picked.code)}
+                onClick={() => onFavorites(
+                  favorites.some((f) => f.code === picked.code)
+                    ? favorites.filter((f) => f.code !== picked.code)
+                    : [{ code: picked.code, name: picked.name, brand: picked.brand, per100: picked.per100, serving: picked.serving }, ...favorites],
+                )}
+              >
+                {favorites.some((f) => f.code === picked.code) ? "★" : "☆"}
+              </button>{" "}
+              {picked.name}
+            </b>
             <button className="link" onClick={() => setPicked(null)}>Ander product</button>
           </div>
           <div className="mu small">
@@ -254,6 +275,54 @@ export default function AddFood({ days, onAdd, customFoods, onCustomFoods, onPho
         </div>
       ) : (
         <>
+          {favorites.length > 0 && (
+            <div style={{ marginTop: 12 }}>
+              <div className="mu small" style={{ marginBottom: 6 }}>Favorieten</div>
+              <div className="row">
+                {favorites.map((f) => (
+                  <button key={f.code} className="chip fav" onClick={() => choose({ ...f })}>★ {f.name}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          {savedMeals.length > 0 && (
+            <div style={{ marginTop: 12 }}>
+              <div className="mu small" style={{ marginBottom: 6 }}>Mijn maaltijden</div>
+              <div className="row">
+                {savedMeals.map((m) => (
+                  <button key={m.id} className="chip" aria-pressed={mealToAdd?.id === m.id} onClick={() => setMealToAdd(mealToAdd?.id === m.id ? null : m)}>
+                    {m.name} <span className="mu small">· {fmt(m.items.reduce((a, x) => a + x.kcal, 0))} kcal</span>
+                  </button>
+                ))}
+              </div>
+              {mealToAdd && (
+                <div className="picked">
+                  <b>{mealToAdd.name}</b>
+                  <p className="mu small" style={{ margin: "4px 0 8px" }}>
+                    {mealToAdd.items.map((x) => `${x.name} (${fmt(x.grams)} g)`).join(", ")}
+                  </p>
+                  <div className="row">
+                    <select value={meal} onChange={(e) => setMeal(e.target.value as Meal)} aria-label="maaltijd">
+                      {MEALS.map((m) => <option key={m}>{m}</option>)}
+                    </select>
+                    <button
+                      className="btn food"
+                      onClick={() => {
+                        onAdd(mealToAdd.items.map((x) => ({ ...x, id: newId(), meal })));
+                        setMessage(`${mealToAdd.name} toegevoegd aan ${meal.toLowerCase()}.`);
+                        setMealToAdd(null);
+                      }}
+                    >
+                      Toevoegen ({fmt(mealToAdd.items.reduce((a, x) => a + x.kcal, 0))} kcal)
+                    </button>
+                    <button className="link" onClick={() => { onSavedMeals(savedMeals.filter((m) => m.id !== mealToAdd.id)); setMealToAdd(null); }}>
+                      Verwijderen
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
           {recent.length > 0 && (
             <div style={{ marginTop: 12 }}>
               <div className="mu small" style={{ marginBottom: 6 }}>Recent gegeten</div>

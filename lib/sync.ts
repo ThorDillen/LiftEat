@@ -43,6 +43,8 @@ function fromCloud(row: { data: unknown; updated_at: string }): AppData {
     customExercises: Array.isArray(d.customExercises) ? d.customExercises : [],
     customFoods: Array.isArray(d.customFoods) ? d.customFoods : [],
     water: d.water && typeof d.water === "object" ? d.water : {},
+    savedMeals: Array.isArray(d.savedMeals) ? d.savedMeals : [],
+    favorites: Array.isArray(d.favorites) ? d.favorites : [],
     updatedAt: new Date(row.updated_at).getTime(),
   };
 }
@@ -74,6 +76,8 @@ export function merge(a: AppData, b: AppData): AppData {
     customExercises: [...new Set([...(a.customExercises ?? []), ...(b.customExercises ?? [])])],
     customFoods: unionBy(newer.customFoods ?? [], (newer === a ? b : a).customFoods ?? [], (f) => f.id),
     water: { ...((newer === a ? b : a).water ?? {}), ...(newer.water ?? {}) },
+    savedMeals: unionBy(newer.savedMeals ?? [], (newer === a ? b : a).savedMeals ?? [], (m) => m.id),
+    favorites: unionBy(newer.favorites ?? [], (newer === a ? b : a).favorites ?? [], (f) => f.code),
     updatedAt: Date.now(),
   };
 }
@@ -114,7 +118,7 @@ export function startSync(
       // This device holds another account's data: never mix it into this one.
       const fresh: AppData = row
         ? fromCloud(row)
-        : { ...load(), days: {}, workouts: [], weights: [], routines: [], customExercises: [], customFoods: [], water: {}, active: null, profile: null, name: "", updatedAt: Date.now() };
+        : { ...load(), days: {}, workouts: [], weights: [], routines: [], customExercises: [], customFoods: [], water: {}, savedMeals: [], favorites: [], active: null, profile: null, name: "", updatedAt: Date.now() };
       write(fresh);
       if (!stopped) onData(fresh);
       if (row) {

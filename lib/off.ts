@@ -8,7 +8,7 @@ export interface ProductHit {
 
 export interface Product extends ProductHit {
   /** Nutrients per 100 g. */
-  per100: { kcal: number; protein: number; carbs: number; fat: number };
+  per100: { kcal: number; protein: number; carbs: number; fat: number; fiber?: number; sugar?: number; salt?: number };
   /** Suggested portion in grams, when the product lists one. */
   serving: number | null;
 }

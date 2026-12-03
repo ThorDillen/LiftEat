@@ -1,6 +1,6 @@
 "use client";
 
-import type { CustomFood, FoodEntry, Goals, Routine, WeightEntry, Workout } from "./types";
+import type { CustomFood, FavoriteFood, FoodEntry, Goals, Routine, SavedMeal, WeightEntry, Workout } from "./types";
 import type { Profile } from "./calc";
 
 /**
@@ -29,12 +29,16 @@ export interface AppData {
   customFoods: CustomFood[];
   /** Water drunk per day (YYYY-MM-DD → ml). */
   water: Record<string, number>;
+  /** Meals saved to add again in one tap. */
+  savedMeals: SavedMeal[];
+  /** Starred products. */
+  favorites: FavoriteFood[];
   /** Last local change (ms), used to sync with the account. */
   updatedAt: number;
 }
 
 export const DEFAULT_GOALS: Goals = { kcal: 2400, protein: 160, carbs: 260, fat: 75 };
-const EMPTY: AppData = { days: {}, goals: DEFAULT_GOALS, workouts: [], active: null, profile: null, name: "", weights: [], routines: [], customExercises: [], customFoods: [], water: {}, updatedAt: 0 };
+const EMPTY: AppData = { days: {}, goals: DEFAULT_GOALS, workouts: [], active: null, profile: null, name: "", weights: [], routines: [], customExercises: [], customFoods: [], water: {}, savedMeals: [], favorites: [], updatedAt: 0 };
 
 const KEY = "lifteat:v1";
 
@@ -55,6 +59,8 @@ export function load(): AppData {
         customExercises: Array.isArray(s.customExercises) ? s.customExercises : [],
         customFoods: Array.isArray(s.customFoods) ? s.customFoods : [],
         water: s.water && typeof s.water === "object" ? s.water : {},
+        savedMeals: Array.isArray(s.savedMeals) ? s.savedMeals : [],
+        favorites: Array.isArray(s.favorites) ? s.favorites : [],
         updatedAt: typeof s.updatedAt === "number" ? s.updatedAt : 0,
       };
     }
@@ -104,6 +110,8 @@ export function parseBackup(text: string): AppData | null {
       customExercises: Array.isArray(d.customExercises) ? d.customExercises : [],
       customFoods: Array.isArray(d.customFoods) ? d.customFoods : [],
       water: d.water && typeof d.water === "object" ? d.water : {},
+      savedMeals: Array.isArray(d.savedMeals) ? d.savedMeals : [],
+      favorites: Array.isArray(d.favorites) ? d.favorites : [],
       updatedAt: typeof d.updatedAt === "number" ? d.updatedAt : 0,
     };
   } catch {
@@ -121,7 +129,7 @@ export function clearAll() {
 }
 
 export const isEmpty = (d: AppData) =>
-  !d.workouts.length && !d.weights.length && !d.routines.length && !d.customFoods.length && !d.active && !d.profile && !d.name && !Object.values(d.days).some((x) => x.length);
+  !d.workouts.length && !d.weights.length && !d.routines.length && !d.customFoods.length && !d.savedMeals.length && !d.active && !d.profile && !d.name && !Object.values(d.days).some((x) => x.length);
 
 export const dayKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

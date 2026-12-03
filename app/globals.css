@@ -428,3 +428,6 @@ input[type="search"] { min-height: 44px; }
 }
 .food-name { display: block; }
 .food-thumb { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; float: left; margin: 0 10px 0 0; }
+.star { border: 0; background: none; color: var(--c); font: inherit; font-size: 20px; line-height: 1; padding: 0 2px; cursor: pointer; vertical-align: -2px; }
+.chip.fav { border-color: color-mix(in srgb, var(--c) 50%, var(--ln)); }
+.save-meal { padding: 6px 0 0; font-size: 13px; }

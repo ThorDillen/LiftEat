@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { CustomFood, FoodEntry, Goals, Routine, WeightEntry, Workout } from "@/lib/types";
+import type { CustomFood, FavoriteFood, FoodEntry, Goals, Routine, SavedMeal, WeightEntry, Workout } from "@/lib/types";
 import { DEFAULT_GOALS, clearAll, dayKey, load, replaceAll, save, type AppData } from "@/lib/storage";
 import { burned, finishWorkout, startWorkout, summarize, type WorkoutSummary } from "@/lib/workouts";
 import type { Profile } from "@/lib/calc";
@@ -38,6 +38,8 @@ export default function LiftEat() {
   const [customExercises, setCustomExercises] = useState<string[]>([]);
   const [customFoods, setCustomFoods] = useState<CustomFood[]>([]);
   const [water, setWater] = useState<Record<string, number>>({});
+  const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
+  const [favorites, setFavorites] = useState<FavoriteFood[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   const apply = (s: AppData) => {
@@ -52,6 +54,8 @@ export default function LiftEat() {
     setCustomExercises(s.customExercises);
     setCustomFoods(s.customFoods);
     setWater(s.water);
+    setSavedMeals(s.savedMeals);
+    setFavorites(s.favorites);
   };
 
   useEffect(() => {
@@ -196,6 +200,8 @@ export default function LiftEat() {
               entries={entries} days={days} title={`${dayLabel(viewDay, today)} gegeten`} onChange={setDayEntries}
               customFoods={customFoods}
               onCustomFoods={(f) => { setCustomFoods(f); save({ customFoods: f }); }}
+              savedMeals={savedMeals} onSavedMeals={(m) => { setSavedMeals(m); save({ savedMeals: m }); }}
+              favorites={favorites} onFavorites={(f) => { setFavorites(f); save({ favorites: f }); }}
               previous={days[shiftDay(viewDay, -1)] ?? []} previousLabel={dayLabel(shiftDay(viewDay, -1), today).toLowerCase()}
             />}
           {tab === "train" && (

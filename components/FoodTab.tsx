@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MEALS, type CustomFood, type FoodEntry } from "@/lib/types";
+import { MEALS, type CustomFood, type FavoriteFood, type FoodEntry, type Meal, type SavedMeal } from "@/lib/types";
 import AddFood from "./AddFood";
 import PhotoAI from "./PhotoAI";
 import { newId } from "@/lib/workouts";
@@ -19,9 +19,17 @@ interface Props {
   onChange: (entries: FoodEntry[]) => void;
   customFoods: CustomFood[];
   onCustomFoods: (foods: CustomFood[]) => void;
+  savedMeals: SavedMeal[];
+  onSavedMeals: (m: SavedMeal[]) => void;
+  favorites: FavoriteFood[];
+  onFavorites: (f: FavoriteFood[]) => void;
 }
 
-export default function FoodTab({ entries, days, title, previous, previousLabel, onChange, customFoods, onCustomFoods }: Props) {
+export default function FoodTab({
+  entries, days, title, previous, previousLabel, onChange, customFoods, onCustomFoods, savedMeals, onSavedMeals, favorites, onFavorites,
+}: Props) {
+  const [savingMeal, setSavingMeal] = useState<{ meal: Meal; name: string } | null>(null);
+  const [savedMsg, setSavedMsg] = useState("");
   // The photo AI needs a paid API key; only show it when the server has one.
   const [aiEnabled, setAiEnabled] = useState(false);
   useEffect(() => {
@@ -36,7 +44,9 @@ export default function FoodTab({ entries, days, title, previous, previousLabel,
 
   return (
     <section>
-      <AddFood days={days} onAdd={add} customFoods={customFoods} onCustomFoods={onCustomFoods} onPhoto={setPhotoFile} />
+      <AddFood days={days} onAdd={add} customFoods={customFoods} onCustomFoods={onCustomFoods} onPhoto={setPhotoFile}
+        savedMeals={savedMeals} onSavedMeals={onSavedMeals} favorites={favorites} onFavorites={onFavorites}
+      />
       {(aiEnabled || photoFile) && (
         <div style={{ marginTop: 16 }}>
           <PhotoAI onAdd={add} initialFile={photoFile} enabled={aiEnabled} />
@@ -45,6 +55,7 @@ export default function FoodTab({ entries, days, title, previous, previousLabel,
 
       <div style={{ marginTop: 20 }}>
         <h2>{title}</h2>
+        {savedMsg && <div className="msg">{savedMsg}</div>}
         {MEALS.map((m) => {
           const items = entries.filter((e) => e.meal === m);
           const before = previous.filter((e) => e.meal === m);
@@ -64,6 +75,31 @@ export default function FoodTab({ entries, days, title, previous, previousLabel,
                 ))
               ) : (
                 <div className="item mu small one">Nog niets gelogd</div>
+              )}
+              {items.length > 0 && savingMeal?.meal !== m && (
+                <button className="link save-meal" onClick={() => { setSavingMeal({ meal: m, name: `Mijn ${m.toLowerCase()}` }); setSavedMsg(""); }}>
+                  Opslaan als maaltijd
+                </button>
+              )}
+              {savingMeal?.meal === m && (
+                <form
+                  className="row" style={{ marginTop: 6 }}
+                  onSubmit={(ev) => {
+                    ev.preventDefault();
+                    const name = savingMeal.name.trim().slice(0, 40);
+                    if (!name) return;
+                    onSavedMeals([
+                      ...savedMeals.filter((x) => x.name.toLowerCase() !== name.toLowerCase()),
+                      { id: newId(), name, items: items.map(({ id: _id, meal: _meal, photo: _photo, ...rest }) => rest) },
+                    ]);
+                    setSavedMsg(`"${name}" opgeslagen. Je vindt hem bij "Mijn maaltijden" bovenaan.`);
+                    setSavingMeal(null);
+                  }}
+                >
+                  <input autoFocus value={savingMeal.name} onChange={(ev) => setSavingMeal({ ...savingMeal, name: ev.target.value })} aria-label="naam maaltijd" style={{ flex: 1 }} />
+                  <button className="btn food">Opslaan</button>
+                  <button type="button" className="link" onClick={() => setSavingMeal(null)}>Annuleren</button>
+                </form>
               )}
               {!items.length && before.length > 0 && (
                 <button
