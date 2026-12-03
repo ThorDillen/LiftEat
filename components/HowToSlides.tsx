@@ -1,51 +1,59 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { exercisePhoto, type HowTo } from "@/lib/howto";
 
 /**
- * The steps of an exercise as a slideshow. The two photos (start and end
- * position) cross-fade as the steps play, so you see the movement.
+ * "Zo doe je hem": one card per step, each with its photo (start or end
+ * position). Swipe through them; they also move on by themselves until you
+ * touch them.
  */
 export default function HowToSlides({ name, howTo }: { name: string; howTo: HowTo }) {
   const n = howTo.steps.length;
+  const track = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(0);
-  const [playing, setPlaying] = useState(true);
-  const [broken, setBroken] = useState(false);
+  const [auto, setAuto] = useState(true);
+
+  const scrollTo = (k: number) => {
+    const el = track.current?.children[k] as HTMLElement | undefined;
+    el?.parentElement?.scrollTo({ left: el.offsetLeft - (el.parentElement.offsetLeft ?? 0) - 0, behavior: "smooth" });
+  };
 
   useEffect(() => {
-    if (!playing || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setTimeout(() => setI((x) => (x + 1) % n), 3200);
+    if (!auto || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setTimeout(() => scrollTo((i + 1) % n), 3500);
     return () => clearTimeout(t);
-  }, [i, playing, n]);
+  }, [i, auto, n]);
 
-  const go = (to: number) => { setPlaying(false); setI((to + n) % n); };
-  const step = howTo.steps[i];
+  const onScroll = () => {
+    const el = track.current;
+    if (!el) return;
+    const w = (el.children[0] as HTMLElement | undefined)?.offsetWidth ?? 1;
+    const k = Math.round(el.scrollLeft / (w + 12));
+    if (k !== i) setI(Math.max(0, Math.min(n - 1, k)));
+  };
 
   return (
     <div className="howto">
-      <div className="slides" aria-roledescription="slideshow" aria-label={`Zo doe je ${name}`}>
-        {!broken ? (
-          [0, 1].map((p) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={p} src={exercisePhoto(name, p as 0 | 1)} alt={p === step.pose ? `${name}, ${p === 0 ? "beginhouding" : "eindhouding"}` : ""}
-              className={p === step.pose ? "on" : undefined} onError={() => setBroken(true)} draggable={false}
-            />
-          ))
-        ) : <div className="slides-empty mu">Geen foto beschikbaar</div>}
-        <span className="slide-badge">STAP {i + 1}/{n}</span>
-        <button className="slide-nav prev" aria-label="vorige stap" onClick={() => go(i - 1)}>‹</button>
-        <button className="slide-nav next" aria-label="volgende stap" onClick={() => go(i + 1)}>›</button>
-        <button className="slide-play" aria-label={playing ? "pauzeren" : "afspelen"} onClick={() => setPlaying(!playing)}>{playing ? "❚❚" : "▶"}</button>
-      </div>
-      <p className="slide-caption" aria-live="polite">{step.text}</p>
-      <div className="slide-dots" role="tablist">
-        {howTo.steps.map((_, k) => (
-          <button key={k} role="tab" aria-selected={k === i} aria-label={`stap ${k + 1}`} onClick={() => go(k)} />
+      <div className="steptrack" ref={track} onScroll={onScroll} onPointerDown={() => setAuto(false)} onWheel={() => setAuto(false)}
+        aria-roledescription="carrousel" aria-label={`Zo doe je ${name}`}>
+        {howTo.steps.map((st, k) => (
+          <article className="stepcard" key={k} aria-label={`Stap ${k + 1} van ${n}`}>
+            <div className="stepimg">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={exercisePhoto(name, st.pose)} alt={`${name}, ${st.pose === 0 ? "beginhouding" : "eindhouding"}`} loading={k < 2 ? "eager" : "lazy"} draggable={false} />
+              <span className="slide-badge">STAP {k + 1}</span>
+            </div>
+            <p>{st.text}</p>
+          </article>
         ))}
       </div>
-      {howTo.photoNote && <p className="mu small" style={{ margin: "4px 0 0", textAlign: "center" }}>{howTo.photoNote}</p>}
+      <div className="slide-dots">
+        {howTo.steps.map((_, k) => (
+          <button key={k} aria-selected={k === i} aria-label={`naar stap ${k + 1}`} onClick={() => { setAuto(false); scrollTo(k); }} />
+        ))}
+      </div>
+      {howTo.photoNote && <p className="mu small" style={{ margin: "6px 0 0", textAlign: "center" }}>{howTo.photoNote}</p>}
     </div>
   );
 }

@@ -4,6 +4,9 @@ import type { Workout } from "@/lib/types";
 import { infoFor } from "@/lib/exercises";
 import { howTo } from "@/lib/howto";
 import HowToSlides from "./HowToSlides";
+import BodyMap, { type Sex } from "./BodyMap";
+import { useState } from "react";
+import { load } from "@/lib/storage";
 import { exerciseRecords, exerciseSessions } from "@/lib/workouts";
 import LineChart from "./LineChart";
 import Sheet from "./Sheet";
@@ -17,25 +20,43 @@ export default function ExerciseDetail({ name, history, onClose }: { name: strin
   const sessions = exerciseSessions(history, name);
   const rec = exerciseRecords(sessions);
   const how = howTo(name);
+  const [sex, setSex] = useState<Sex>(() => {
+    try {
+      const saved = localStorage.getItem("lifteat:bodymap");
+      if (saved === "man" || saved === "vrouw") return saved;
+    } catch { /* ignore */ }
+    return load().profile?.sex === "vrouw" ? "vrouw" : "man";
+  });
+  const pickSex = (x: Sex) => {
+    setSex(x);
+    try { localStorage.setItem("lifteat:bodymap", x); } catch { /* ignore */ }
+  };
+  const avg = sessions.length ? sessions.reduce((a, x) => a + x.top, 0) / sessions.length : 0;
 
   return (
     <Sheet title={name} onClose={onClose}>
       <p className="mu" style={{ marginTop: 0 }}>{info ? `${info.muscle} · ${info.equipment}` : "Eigen oefening"}</p>
       {how && (
         <>
-          <HowToSlides name={name} howTo={how} />
-          <div className="muscles">
-            <div><span className="mu small">Hoofdspieren</span><div className="chips">{how.primary.map((m) => <span key={m} className="mchip main">{m}</span>)}</div></div>
-            {how.secondary.length > 0 && (
-              <div><span className="mu small">Werken mee</span><div className="chips">{how.secondary.map((m) => <span key={m} className="mchip">{m}</span>)}</div></div>
-            )}
+          <div className="hero-ex">
+            <div className="seg" role="radiogroup" aria-label="figuur">
+              {(["man", "vrouw"] as const).map((x) => (
+                <button key={x} role="radio" aria-checked={sex === x} onClick={() => pickSex(x)}>{x === "man" ? "Man" : "Vrouw"}</button>
+              ))}
+            </div>
+            <BodyMap primary={how.primary} secondary={how.secondary} sex={sex} />
+            <div className="hero-stats">
+              <div><b>{avg ? fmt1(avg) : "–"}<small> kg</small></b><span>gemiddeld</span></div>
+              <div><b>{rec ? fmt1(rec.heaviest.weight_kg) : "–"}<small> kg</small></b><span>zwaarste</span></div>
+              <div><b>{sessions.length}<small>×</small></b><span>gedaan</span></div>
+            </div>
+            <div className="hero-legend">
+              <span><i className="hot" /> {how.primary.join(", ")}</span>
+              {how.secondary.length > 0 && <span><i className="warm" /> {how.secondary.join(", ")}</span>}
+            </div>
           </div>
-          <h3 style={{ margin: "20px 0 8px" }}>Zo doe je hem</h3>
-          <ol className="steps">
-            {how.steps.map((st, k) => (
-              <li key={k}><span className="stepno">STAP {k + 1}</span><span>{st.text}</span></li>
-            ))}
-          </ol>
+          <h3 style={{ margin: "22px 0 10px" }}>Zo doe je hem</h3>
+          <HowToSlides name={name} howTo={how} />
           <div className="tipbox"><b>Tip</b> {how.tip}</div>
           <h3 style={{ margin: "22px 0 8px" }}>Jouw records</h3>
         </>
