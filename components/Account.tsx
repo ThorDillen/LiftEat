@@ -6,6 +6,7 @@ import type { FoodEntry, Goals, Workout } from "@/lib/types";
 import { AIMS, CM_PER_INCH, GYM_DAYS, KG_PER_LB, validProfile, type Profile } from "@/lib/calc";
 import { exportBackup, parseBackup, type AppData } from "@/lib/storage";
 import AccountSync, { type SignedInUser } from "./AccountSync";
+import ProfileStats from "./ProfileStats";
 import Reminders from "./Reminders";
 import type { SyncStatus } from "@/lib/sync";
 import { fmt, fmt1 } from "./format";
@@ -68,6 +69,9 @@ export default function Account({ name, profile, goals, days, workouts, onName, 
 
   return (
     <section className="account">
+      <ProfileStats workouts={workouts} name={name} />
+
+      <h2 className="section-title">Instellingen</h2>
       <div className="card acc-head">
         <div className="avatar big-avatar" aria-hidden="true">{(name || "?").trim().charAt(0).toUpperCase() || "?"}</div>
         <form
@@ -100,19 +104,6 @@ export default function Account({ name, profile, goals, days, workouts, onName, 
         )}
       </div>
 
-      <div className="card">
-        <h2>Statistieken</h2>
-        <div className="stat-grid">
-          <div><b>{workouts.length}</b><span className="mu small">{workouts.length === 1 ? "training" : "trainingen"}</span></div>
-          <div><b>{fmt1(volume / 1000)}</b><span className="mu small">ton getild</span></div>
-          <div><b>{loggedDays}</b><span className="mu small">{loggedDays === 1 ? "dag" : "dagen"} eten gelogd</span></div>
-        </div>
-        {firstDate && (
-          <p className="mu small" style={{ margin: "10px 0 0" }}>
-            Bezig sinds {new Date(firstDate + "T12:00:00").toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })}.
-          </p>
-        )}
-      </div>
 
       <div className="card">
         <h2>Back-up</h2>
