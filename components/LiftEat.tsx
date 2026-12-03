@@ -16,10 +16,11 @@ import { startSync, type SyncStatus } from "@/lib/sync";
 import { validProfile } from "@/lib/calc";
 import AuthScreen from "./AuthScreen";
 import Onboarding from "./Onboarding";
+import TabBar, { TAB_LABELS, type Tab } from "./TabBar";
+import { minutes } from "@/lib/workouts";
 import NewPassword from "./NewPassword";
 import { dayLabel, shiftDay } from "@/lib/days";
 
-type Tab = "food" | "train" | "prog" | "account";
 
 export default function LiftEat() {
   const today = dayKey(new Date());
@@ -147,52 +148,47 @@ export default function LiftEat() {
     return <Onboarding initial={profile} onDone={(p, g) => { saveProfile(p, g); setTab("food"); }} />;
   }
 
+  const go = (t: Tab) => {
+    setTab(t);
+    window.scrollTo({ top: 0 });
+  };
+  const inWorkout = tab === "train" && !!active;
+
   return (
-    <div className="wrap">
-      <header>
-        <h1>Lift &amp; Eet</h1>
-        <div className="row" style={{ gap: 12 }}>
-          <div className="mu date">
-            {new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" })}
-          </div>
-          <button
-            className={`avatar${tab === "account" ? " on" : ""}`}
-            aria-label="Account" title="Account"
-            onClick={() => setTab(tab === "account" ? "food" : "account")}
-          >
-            {name.trim().charAt(0).toUpperCase() || (
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                <circle cx="12" cy="8" r="4" fill="currentColor" />
-                <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor" />
-              </svg>
-            )}
-          </button>
-        </div>
-      </header>
-      <div className="grid">
-        <aside className="side">
-          <DaySummary
-            entries={entries} goals={goals} bonus={bonus} todayWorkouts={todayWorkouts} active={active}
-            day={viewDay} today={today} onDay={(d) => { setViewDay(d); setTab("food"); }}
-            water={water[viewDay] ?? 0}
-            waterGoal={Math.round(((bodyKg ?? 75) * 35) / 250) * 250}
-            onWater={(ml) => { const w = { ...water, [viewDay]: ml }; setWater(w); save({ water: w }); }}
-          />
-        </aside>
+    <div className={`wrap${tab === "food" ? "" : " single"}${inWorkout ? " focus" : ""}`}>
+      {!inWorkout && (
+        <header>
+          <h1>{tab === "food" ? "Lift & Eet" : TAB_LABELS[tab]}</h1>
+          {tab === "food" && (
+            <div className="mu date">
+              {new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" })}
+            </div>
+          )}
+        </header>
+      )}
+      <TabBar tab={tab} onTab={go} training={!!active} />
+
+      {active && tab !== "train" && (
+        <button className="resume" onClick={() => go("train")}>
+          <span className="live-dot" aria-hidden="true" />
+          <span><b>{active.title}</b> <span className="mu">· {Math.floor(minutes(active))} min bezig</span></span>
+          <span className="resume-go">Hervatten</span>
+        </button>
+      )}
+
+      <div className={tab === "food" ? "grid" : ""}>
+        {tab === "food" && (
+          <aside className="side">
+            <DaySummary
+              entries={entries} goals={goals} bonus={bonus} todayWorkouts={todayWorkouts} active={active}
+              day={viewDay} today={today} onDay={(d) => setViewDay(d)}
+              water={water[viewDay] ?? 0}
+              waterGoal={Math.round(((bodyKg ?? 75) * 35) / 250) * 250}
+              onWater={(ml) => { const w = { ...water, [viewDay]: ml }; setWater(w); save({ water: w }); }}
+            />
+          </aside>
+        )}
         <main>
-          <div className="tabs" role="tablist">
-            {(
-              [
-                ["food", "Voeding"],
-                ["train", active ? "Training ●" : "Training"],
-                ["prog", "Voortgang"],
-              ] as const
-            ).map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
-                {label}
-              </button>
-            ))}
-          </div>
           {tab === "food" && <FoodTab
               entries={entries} days={days} title={`${dayLabel(viewDay, today)} gegeten`} onChange={setDayEntries}
               customFoods={customFoods}
@@ -225,7 +221,7 @@ export default function LiftEat() {
             <Account
               name={name} profile={profile} goals={goals} days={days} workouts={workouts}
               onName={(n) => { setName(n); save({ name: n }); }}
-              onEditProfile={() => setTab("prog")}
+              onEditProfile={() => go("prog")}
               onRestore={(d) => { replaceAll(d); apply(d); }}
               onClear={() => { clearAll(); apply(load()); }}
               user={user} syncStatus={syncStatus}
@@ -236,10 +232,12 @@ export default function LiftEat() {
               onGoals={updateGoals} onProfile={saveProfile}
               weights={weights} onWeights={(w) => { setWeights(w); save({ weights: w }); }}
             />}
-          <p className="note">
-            {user ? "Je gegevens worden bewaard in je account." : "Je gegevens staan op dit apparaat."} Productgegevens komen van Open
-            Food Facts; calorieën van training zijn een schatting.
-          </p>
+          {!inWorkout && (
+            <p className="note">
+              {user ? "Je gegevens worden bewaard in je account." : "Je gegevens staan op dit apparaat."} Productgegevens komen van Open
+              Food Facts; calorieën van training zijn een schatting.
+            </p>
+          )}
         </main>
       </div>
     </div>

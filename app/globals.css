@@ -276,3 +276,27 @@ input[type="search"] { min-height: 44px; }
 .water-btns { margin-top: 8px; gap: 6px; }
 .water-btns .chip { font-size: 13px; padding: 6px 10px; min-height: 36px; }
 .picked .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* App navigation (bottom tab bar on phones) */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: color-mix(in srgb, var(--sf) 94%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--ln); padding: 6px max(8px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-right, 0px)); }
+.tabbar button { display: grid; justify-items: center; gap: 2px; border: 0; background: none; color: var(--mu); font: inherit; font-size: 12px; font-weight: 600; padding: 6px 2px; min-height: 52px; cursor: pointer; border-radius: 10px; }
+.tabbar button[aria-current="page"] { color: var(--food-ink); }
+.tabicon { position: relative; width: 26px; height: 26px; }
+.tabicon svg { width: 26px; height: 26px; }
+.live-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--lift); box-shadow: 0 0 0 2px var(--sf); }
+.tabicon .live-dot { position: absolute; top: -1px; right: -3px; }
+.wrap { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+.resume { position: fixed; z-index: 5; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 10px; text-align: left; border: 1px solid var(--lift); background: var(--sf); color: var(--ink); font: inherit; font-size: 15px; border-radius: 14px; padding: 12px 14px; cursor: pointer; box-shadow: 0 6px 20px rgb(0 0 0 / 0.25); }
+.resume > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resume-go { color: var(--lift-ink); font-weight: 800; }
+.wrap.single main { max-width: 760px; margin: 0 auto; }
+.wrap.focus { padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
+@media (min-width: 900px) {
+  .tabbar { position: static; margin: 0 0 20px; border: 1px solid var(--ln); border-radius: 14px; background: var(--sf); backdrop-filter: none; padding: 4px; max-width: 560px; }
+  .tabbar button { grid-auto-flow: column; align-items: center; gap: 8px; font-size: 15px; min-height: 44px; }
+  .tabbar button[aria-current="page"] { background: var(--sf2); }
+  .tabicon, .tabicon svg { width: 20px; height: 20px; }
+  .wrap { padding-bottom: 48px; }
+  .resume { position: static; width: 100%; max-width: 760px; margin: 0 auto 16px; box-shadow: none; }
+  .wrap.single .tabbar { margin-left: auto; margin-right: auto; }
+}
