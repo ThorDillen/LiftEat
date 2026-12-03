@@ -17,6 +17,8 @@ export interface FoodEntry {
   salt?: number;
   /** Small JPEG thumbnail (data URL) when the food was logged from a photo. */
   photo?: string;
+  /** How it was entered, e.g. "2 stuks", when not in plain grams. */
+  portion?: string;
 }
 
 export interface Goals {

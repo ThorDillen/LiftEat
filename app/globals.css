@@ -431,3 +431,8 @@ input[type="search"] { min-height: 44px; }
 .star { border: 0; background: none; color: var(--c); font: inherit; font-size: 20px; line-height: 1; padding: 0 2px; cursor: pointer; vertical-align: -2px; }
 .chip.fav { border-color: color-mix(in srgb, var(--c) 50%, var(--ln)); }
 .save-meal { padding: 6px 0 0; font-size: 13px; }
+.searchrow .btn { flex: 1 1 0; justify-content: center; }
+.food-name { display: block; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; padding: 2px 0; cursor: pointer; min-width: 0; }
+.food-name:hover { color: var(--food-ink); }
+.amount .quick { margin-top: 8px; gap: 6px; }
+.edit-photo { width: 100%; max-height: 180px; object-fit: cover; border-radius: 12px; margin-bottom: 12px; }

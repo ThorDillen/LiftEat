@@ -4,10 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MEALS, type CustomFood, type FavoriteFood, type FoodEntry, type Meal, type SavedMeal } from "@/lib/types";
 import type { Product, ProductHit } from "@/lib/off";
 import { isBarcode } from "@/lib/off";
-import { FOODS } from "@/lib/foods";
+import { FOODS, PIECES } from "@/lib/foods";
 import { guessMeal } from "@/lib/meals";
 import { newId } from "@/lib/workouts";
 import BarcodeScanner from "./BarcodeScanner";
+import AmountPicker from "./AmountPicker";
 import CustomFoodForm from "./CustomFoodForm";
 import { fmt, round1 } from "./format";
 
@@ -61,6 +62,7 @@ export default function AddFood({
   const [message, setMessage] = useState("");
   const [picked, setPicked] = useState<Product | null>(null);
   const [grams, setGrams] = useState(100);
+  const [portion, setPortion] = useState<string | undefined>();
   const [meal, setMeal] = useState<Meal>(guessMeal);
   const [scanning, setScanning] = useState(false);
   const searchId = useRef(0);
@@ -77,8 +79,10 @@ export default function AddFood({
   }, [query, customFoods]);
 
   const choose = (p: Product) => {
+    setPortion(undefined);
     setPicked(p);
-    setGrams(Math.round(p.serving ?? 100));
+    // Start at one natural unit (1 egg, 1 portion) when there is one.
+    setGrams(Math.round(p.serving ?? PIECES[p.name]?.grams ?? 100));
     setMessage("");
   };
 
@@ -165,10 +169,14 @@ export default function AddFood({
   const add = () => {
     if (!picked || !(grams > 0)) return;
     const f = grams / 100;
-    const { kcal, protein, carbs, fat } = picked.per100;
+    const { kcal, protein, carbs, fat, fiber, sugar, salt } = picked.per100;
     onAdd([{
       id: newId(), meal, name: picked.brand ? `${picked.name} (${picked.brand})` : picked.name, grams,
       kcal: Math.round(kcal * f), protein: round1(protein * f), carbs: round1(carbs * f), fat: round1(fat * f),
+      ...(fiber !== undefined ? { fiber: round1(fiber * f) } : {}),
+      ...(sugar !== undefined ? { sugar: round1(sugar * f) } : {}),
+      ...(salt !== undefined ? { salt: Math.round(salt * f * 100) / 100 } : {}),
+      ...(portion ? { portion } : {}),
     }]);
     setMessage(`${picked.name} toegevoegd aan ${meal.toLowerCase()}.`);
     setPicked(null);
@@ -180,10 +188,10 @@ export default function AddFood({
   return (
     <div className="scan">
       <h2>Wat eet je?</h2>
-      <div className="row">
+      <div className="row searchrow">
         <input
           type="search" value={query} placeholder="Zoek een product, bijv. ‘magere kwark’"
-          aria-label="product zoeken" style={{ flex: 1, minWidth: 180 }}
+          aria-label="product zoeken" style={{ flex: "1 1 100%" }}
           onChange={(e) => { setQuery(e.target.value); setPicked(null); }}
         />
         <label className="btn food" htmlFor="meal-photo">Foto</label>
@@ -231,19 +239,17 @@ export default function AddFood({
             {picked.brand && `${picked.brand} · `}per 100 g: {fmt(picked.per100.kcal)} kcal, {fmt(picked.per100.protein)} g eiwit,{" "}
             {fmt(picked.per100.carbs)} g koolh., {fmt(picked.per100.fat)} g vet
           </div>
-          <div className="row" style={{ marginTop: 10 }}>
-            <input
-              type="number" inputMode="numeric" min={1} value={grams} aria-label="gram" style={{ width: 90 }}
-              onChange={(e) => setGrams(Math.max(0, Math.round(+e.target.value || 0)))}
+          <div style={{ marginTop: 10 }}>
+            <AmountPicker
+              key={picked.code} name={picked.name} serving={picked.serving} grams={grams}
+              onChange={(g, p) => { setGrams(g); setPortion(p); }}
             />
-            <span className="mu">g</span>
-            {picked.serving && picked.serving !== grams && (
-              <button className="link" onClick={() => setGrams(Math.round(picked.serving!))}>1 portie ({fmt(picked.serving)} g)</button>
-            )}
+          </div>
+          <div className="row" style={{ marginTop: 10 }}>
             <select value={meal} onChange={(e) => setMeal(e.target.value as Meal)} aria-label="maaltijd">
               {MEALS.map((m) => <option key={m}>{m}</option>)}
             </select>
-            <button className="btn food" onClick={add}>Toevoegen</button>
+            <button className="btn food" onClick={add} disabled={!(grams > 0)}>Toevoegen</button>
           </div>
           <div style={{ marginTop: 8 }}>
             <b>{fmt(picked.per100.kcal * f)} kcal</b>{" "}

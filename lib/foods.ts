@@ -21,3 +21,20 @@ export const FOODS: Record<string, [number, number, number, number]> = {
   "Kaas 48+": [356, 25, 0, 28],
   Amandelen: [579, 21, 22, 50],
 };
+
+/** Natural units for basic foods: "2 eieren" instead of 120 g. */
+export const PIECES: Record<string, { label: string; plural: string; grams: number }> = {
+  Ei: { label: "stuk", plural: "stuks", grams: 60 },
+  Banaan: { label: "stuk", plural: "stuks", grams: 120 },
+  Appel: { label: "stuk", plural: "stuks", grams: 150 },
+  Avocado: { label: "stuk", plural: "stuks", grams: 150 },
+  Volkorenbrood: { label: "plak", plural: "plakken", grams: 35 },
+  "Kaas 48+": { label: "plak", plural: "plakken", grams: 20 },
+  "Whey proteïne": { label: "schep", plural: "scheppen", grams: 30 },
+  Pindakaas: { label: "eetlepel", plural: "eetlepels", grams: 15 },
+  Amandelen: { label: "handje", plural: "handjes", grams: 25 },
+  Havermout: { label: "portie", plural: "porties", grams: 60 },
+  Kipfilet: { label: "filet", plural: "filets", grams: 150 },
+  "Halfvolle melk": { label: "glas", plural: "glazen", grams: 250 },
+  "Magere kwark": { label: "bakje", plural: "bakjes", grams: 250 },
+};

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { MEALS, type CustomFood, type FavoriteFood, type FoodEntry, type Meal, type SavedMeal } from "@/lib/types";
 import AddFood from "./AddFood";
+import EditEntry from "./EditEntry";
 import PhotoAI from "./PhotoAI";
 import { newId } from "@/lib/workouts";
 import { fmt } from "./format";
@@ -30,6 +31,7 @@ export default function FoodTab({
 }: Props) {
   const [savingMeal, setSavingMeal] = useState<{ meal: Meal; name: string } | null>(null);
   const [savedMsg, setSavedMsg] = useState("");
+  const [editing, setEditing] = useState<FoodEntry | null>(null);
   // The photo AI needs a paid API key; only show it when the server has one.
   const [aiEnabled, setAiEnabled] = useState(false);
   useEffect(() => {
@@ -56,6 +58,14 @@ export default function FoodTab({
       <div style={{ marginTop: 20 }}>
         <h2>{title}</h2>
         {savedMsg && <div className="msg">{savedMsg}</div>}
+        {editing && (
+          <EditEntry
+            entry={editing}
+            onClose={() => setEditing(null)}
+            onDelete={() => { onChange(entries.filter((x) => x.id !== editing.id)); setEditing(null); }}
+            onSave={(next) => { onChange(entries.map((x) => (x.id === next.id ? next : x))); setEditing(null); }}
+          />
+        )}
         {MEALS.map((m) => {
           const items = entries.filter((e) => e.meal === m);
           const before = previous.filter((e) => e.meal === m);
@@ -65,10 +75,10 @@ export default function FoodTab({
               {items.length ? (
                 items.map((e) => (
                   <div className="item" key={e.id}>
-                    <div className="food-name">
+                    <button className="food-name" onClick={() => setEditing(e)} title="Aanpassen">
                       {e.photo && <img className="food-thumb" src={e.photo} alt="" />}
-                      {e.name} <span className="mu">{fmt(e.grams)} g · {fmt(e.protein)}E {fmt(e.carbs)}K {fmt(e.fat)}V</span>
-                    </div>
+                      {e.name} <span className="mu">{e.portion ? `${e.portion} · ` : ""}{fmt(e.grams)} g · {fmt(e.protein)}E {fmt(e.carbs)}K {fmt(e.fat)}V</span>
+                    </button>
                     <b className="nowrap">{fmt(e.kcal)} kcal</b>
                     <button className="link" aria-label="verwijder" onClick={() => onChange(entries.filter((x) => x.id !== e.id))}>✕</button>
                   </div>
