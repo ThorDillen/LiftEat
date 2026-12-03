@@ -11,6 +11,12 @@ export interface FoodEntry {
   protein: number;
   carbs: number;
   fat: number;
+  /** Optional details (grams), when the source knows them. */
+  fiber?: number;
+  sugar?: number;
+  salt?: number;
+  /** Small JPEG thumbnail (data URL) when the food was logged from a photo. */
+  photo?: string;
 }
 
 export interface Goals {
@@ -28,6 +34,9 @@ export interface AnalyzedItem {
   protein: number;
   carbs: number;
   fat: number;
+  fiber?: number;
+  sugar?: number;
+  salt?: number;
 }
 
 export interface AnalyzeResponse {

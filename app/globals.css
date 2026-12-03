@@ -426,3 +426,5 @@ input[type="search"] { min-height: 44px; }
   .setrow .settype { min-width: 30px; }
   .prev { font-size: 13px; }
 }
+.food-name { display: block; }
+.food-thumb { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; float: left; margin: 0 10px 0 0; }

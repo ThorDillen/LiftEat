@@ -17,6 +17,8 @@ interface Props {
   onAdd: (entries: FoodEntry[]) => void;
   customFoods: CustomFood[];
   onCustomFoods: (foods: CustomFood[]) => void;
+  /** A photo of a meal, to be recognized by the AI. */
+  onPhoto: (file: File) => void;
 }
 
 /** A pick from the basic list or from earlier entries needs no network call. */
@@ -45,7 +47,7 @@ function recentProducts(days: Record<string, FoodEntry[]>): Product[] {
 
 const fromCustom = (f: CustomFood): Product => ({ code: `custom:${f.id}`, name: f.name, brand: "", per100: f.per100, serving: f.serving });
 
-export default function AddFood({ days, onAdd, customFoods, onCustomFoods }: Props) {
+export default function AddFood({ days, onAdd, customFoods, onCustomFoods, onPhoto }: Props) {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<ProductHit[]>([]);
   const [searching, setSearching] = useState(false);
@@ -176,6 +178,11 @@ export default function AddFood({ days, onAdd, customFoods, onCustomFoods }: Pro
           type="search" value={query} placeholder="Zoek een product, bijv. ‘magere kwark’"
           aria-label="product zoeken" style={{ flex: 1, minWidth: 180 }}
           onChange={(e) => { setQuery(e.target.value); setPicked(null); }}
+        />
+        <label className="btn food" htmlFor="meal-photo">Foto</label>
+        <input
+          id="meal-photo" type="file" accept="image/*" capture="environment" hidden
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) onPhoto(f); e.target.value = ""; }}
         />
         <button className="btn food" onClick={() => setScanning(true)}>Scan barcode</button>
       </div>

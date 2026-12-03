@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { supabase } from "@/lib/supabase";
 import { MEALS, type AnalyzeResponse, type AnalyzedItem, type FoodEntry, type Meal } from "@/lib/types";
 import { guessMeal } from "@/lib/meals";
 import { newId } from "@/lib/workouts";
@@ -23,6 +24,26 @@ async function toJpegBase64(file: File): Promise<string> {
   return btoa(bin);
 }
 
+/** A small thumbnail (about 5 KB) to keep with the logged food. */
+async function thumbnail(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const size = 128;
+  const s = Math.min(bitmap.width, bitmap.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  canvas.getContext("2d")!.drawImage(bitmap, (bitmap.width - s) / 2, (bitmap.height - s) / 2, s, s, 0, 0, size, size);
+  return canvas.toDataURL("image/jpeg", 0.6);
+}
+
+/** The signed-in user's token, which the server checks before using the AI. */
+async function authHeader(): Promise<Record<string, string>> {
+  const sb = supabase();
+  if (!sb) return {};
+  const { data } = await sb.auth.getSession();
+  return data.session ? { authorization: `Bearer ${data.session.access_token}` } : {};
+}
+
 const CODE_KEY = "lifteat:access-code";
 const readCode = () => {
   try {
@@ -42,7 +63,15 @@ const storeCode = (c: string) => {
 /** An AI item with its original portion kept, so editing grams rescales the nutrients. */
 type Draft = AnalyzedItem & { base: number };
 
-export default function PhotoAI({ onAdd }: { onAdd: (entries: FoodEntry[]) => void }) {
+interface Props {
+  onAdd: (entries: FoodEntry[]) => void;
+  /** A photo taken with the "Foto" button: analyzed right away. */
+  initialFile?: File | null;
+  /** False while no AI key is set on the server. */
+  enabled: boolean;
+}
+
+export default function PhotoAI({ onAdd, initialFile, enabled }: Props) {
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [desc, setDesc] = useState("");
@@ -55,6 +84,7 @@ export default function PhotoAI({ onAdd }: { onAdd: (entries: FoodEntry[]) => vo
   const abort = useRef<AbortController | null>(null);
   const [needCode, setNeedCode] = useState(false);
   const [code, setCode] = useState("");
+  const box = useRef<HTMLDivElement>(null);
 
   const pick = (f: File | undefined) => {
     if (!f || !f.type.startsWith("image/")) return;
@@ -62,8 +92,12 @@ export default function PhotoAI({ onAdd }: { onAdd: (entries: FoodEntry[]) => vo
     setPreview(URL.createObjectURL(f));
   };
 
-  const analyze = async () => {
-    if (!photo && !desc.trim()) {
+  const analyze = async (file: File | null = photo) => {
+    if (!enabled) {
+      setStatus("Foto-herkenning is nog niet ingesteld op de server. Zoek of scan je eten tot die tijd.");
+      return;
+    }
+    if (!file && !desc.trim()) {
       setStatus("Kies eerst een foto of beschrijf wat je eet.");
       return;
     }
@@ -72,14 +106,15 @@ export default function PhotoAI({ onAdd }: { onAdd: (entries: FoodEntry[]) => vo
     setDrafts(null);
     setStatus("AI kijkt naar je maaltijd…");
     try {
-      const image = photo ? await toJpegBase64(photo) : undefined;
+      const image = file ? await toJpegBase64(file) : undefined;
       const res = await fetch("/api/analyze", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-access-code": readCode() },
+        headers: { "content-type": "application/json", "x-access-code": readCode(), ...(await authHeader()) },
         body: JSON.stringify({ image, mediaType: image ? "image/jpeg" : undefined, description: desc }),
         signal: abort.current.signal,
       });
       const data = await res.json();
+      if (res.status === 401 && data.code === "login") throw new Error("Log opnieuw in om foto's te laten herkennen.");
       if (res.status === 401 && data.code === "access") {
         setNeedCode(true);
         setStatus("");
@@ -97,19 +132,35 @@ export default function PhotoAI({ onAdd }: { onAdd: (entries: FoodEntry[]) => vo
     }
   };
 
+  // A photo from the "Foto" button: show it and analyze it straight away.
+  useEffect(() => {
+    if (!initialFile) return;
+    setPhoto(initialFile);
+    setPreview(URL.createObjectURL(initialFile));
+    box.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    analyze(initialFile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile]);
+
   const scaled = (d: Draft) => {
     const r = d.base ? d.grams / d.base : 0;
-    return { kcal: d.kcal * r, protein: d.protein * r, carbs: d.carbs * r, fat: d.fat * r };
+    const opt = (v?: number) => (v === undefined ? undefined : round1(v * r));
+    return { kcal: d.kcal * r, protein: d.protein * r, carbs: d.carbs * r, fat: d.fat * r, fiber: opt(d.fiber), sugar: opt(d.sugar), salt: opt(d.salt) };
   };
 
-  const addDrafts = () => {
+  const addDrafts = async () => {
     if (!drafts) return;
+    const thumb = photo ? await thumbnail(photo).catch(() => undefined) : undefined;
     onAdd(
-      drafts.map((d) => {
+      drafts.map((d, i) => {
         const s = scaled(d);
         return {
           id: newId(), meal: aiMeal, name: d.name, grams: Math.round(d.grams),
           kcal: Math.round(s.kcal), protein: round1(s.protein), carbs: round1(s.carbs), fat: round1(s.fat),
+          ...(s.fiber !== undefined ? { fiber: s.fiber } : {}), ...(s.sugar !== undefined ? { sugar: s.sugar } : {}),
+          ...(s.salt !== undefined ? { salt: s.salt } : {}),
+          // Keep the photo once per meal, on the first item.
+          ...(i === 0 && thumb ? { photo: thumb } : {}),
         };
       }),
     );
@@ -130,12 +181,13 @@ export default function PhotoAI({ onAdd }: { onAdd: (entries: FoodEntry[]) => vo
 
   return (
     <div
+      ref={box}
       className={`scan${drag ? " drag" : ""}`}
       onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
       onDragLeave={() => setDrag(false)}
       onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files[0]); }}
     >
-      <h2>Foto met AI</h2>
+      <h2>Foto van je maaltijd</h2>
       <div className={`shot${preview ? " has" : ""}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {preview && <img src={preview} alt="Je maaltijd" />}
@@ -149,7 +201,7 @@ export default function PhotoAI({ onAdd }: { onAdd: (entries: FoodEntry[]) => vo
           <div className="row" style={{ marginTop: 8 }}>
             <label className="btn" htmlFor="photo">Foto kiezen</label>
             <input id="photo" type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
-            <button className="btn food" onClick={analyze} disabled={busy}>Analyseer met AI</button>
+            <button className="btn food" onClick={() => analyze()} disabled={busy}>Analyseer met AI</button>
             {busy && <button className="link" onClick={() => abort.current?.abort()}>Stop</button>}
           </div>
         </div>

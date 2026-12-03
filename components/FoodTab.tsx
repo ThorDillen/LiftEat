@@ -32,13 +32,14 @@ export default function FoodTab({ entries, days, title, previous, previousLabel,
   }, []);
 
   const add = (more: FoodEntry[]) => onChange([...entries, ...more]);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
 
   return (
     <section>
-      <AddFood days={days} onAdd={add} customFoods={customFoods} onCustomFoods={onCustomFoods} />
-      {aiEnabled && (
+      <AddFood days={days} onAdd={add} customFoods={customFoods} onCustomFoods={onCustomFoods} onPhoto={setPhotoFile} />
+      {(aiEnabled || photoFile) && (
         <div style={{ marginTop: 16 }}>
-          <PhotoAI onAdd={add} />
+          <PhotoAI onAdd={add} initialFile={photoFile} enabled={aiEnabled} />
         </div>
       )}
 
@@ -53,7 +54,8 @@ export default function FoodTab({ entries, days, title, previous, previousLabel,
               {items.length ? (
                 items.map((e) => (
                   <div className="item" key={e.id}>
-                    <div>
+                    <div className="food-name">
+                      {e.photo && <img className="food-thumb" src={e.photo} alt="" />}
                       {e.name} <span className="mu">{fmt(e.grams)} g · {fmt(e.protein)}E {fmt(e.carbs)}K {fmt(e.fat)}V</span>
                     </div>
                     <b className="nowrap">{fmt(e.kcal)} kcal</b>
