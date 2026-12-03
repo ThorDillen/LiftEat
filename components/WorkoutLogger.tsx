@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { Workout, WorkoutSet } from "@/lib/types";
+import { useEffect, useRef, useState } from "react";
+import type { SetType, Workout, WorkoutExercise, WorkoutSet } from "@/lib/types";
 import ExercisePicker from "./ExercisePicker";
 import ExerciseDetail from "./ExerciseDetail";
+import ConfirmDialog from "./ConfirmDialog";
 import { REST_SECONDS, bestWeight, exerciseFrom, minutes, newId, previousSets, progression, volume, workingSets } from "@/lib/workouts";
-import type { SetType, WorkoutExercise } from "@/lib/types";
 import { fmt, fmt1 } from "./format";
 
 interface Props {
@@ -14,23 +14,31 @@ interface Props {
   onChange: (w: Workout) => void;
   onFinish: () => void;
   onDiscard: () => void;
+  /** Leave the workout screen while the workout keeps running. */
+  onMinimize: () => void;
   customExercises: string[];
   onAddCustom: (name: string) => void;
   onSaveRoutine: (name: string, exercises: string[]) => void;
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-
+const restLabel = (s: number) => (s ? (s % 60 ? clock(s) : `${s / 60} min`) : "uit");
 
 /** Tapping the set label cycles through the set types. */
 const NEXT_TYPE: Record<SetType, SetType> = { normal: "warmup", warmup: "failure", failure: "drop", drop: "normal" };
 const TYPE_LABEL: Record<SetType, string> = { normal: "", warmup: "W", failure: "F", drop: "D" };
 const TYPE_NAME: Record<SetType, string> = { normal: "werkset", warmup: "opwarmset", failure: "tot falen", drop: "dropset" };
-const REST_OPTIONS = [0, 60, 90, 120, 180];
+const REST_OPTIONS = [0, 60, 90, 120, 180, 240];
 
-export default function WorkoutLogger({ workout, history, onChange, onFinish, onDiscard, customExercises, onAddCustom, onSaveRoutine }: Props) {
+/** The rest timer survives switching tabs (it lives outside the component). */
+let restState: { until: number; total: number } | null = null;
+
+export default function WorkoutLogger({
+  workout, history, onChange, onFinish, onDiscard, onMinimize, customExercises, onAddCustom, onSaveRoutine,
+}: Props) {
   const [now, setNow] = useState(() => Date.now());
-  const [restUntil, setRestUntil] = useState<number | null>(null);
+  const [rest, setRestState] = useState(restState);
+  const [restDone, setRestDone] = useState(false);
   const [picking, setPicking] = useState(false);
   const [detail, setDetail] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"finish" | "discard" | null>(null);
@@ -38,27 +46,50 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
   const [saved, setSaved] = useState("");
   const [menu, setMenu] = useState<number | null>(null);
   const [noteOpen, setNoteOpen] = useState<Record<number, boolean>>({});
+  const doneTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const setRest = (r: typeof restState) => {
+    restState = r;
+    setRestState(r);
+  };
 
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
+    const t = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(t);
   }, []);
 
-  const rest = restUntil ? Math.max(0, Math.round((restUntil - now) / 1000)) : 0;
-  const startRest = (seconds = REST_SECONDS) => {
+  // Rest over: buzz once and show it briefly.
+  const restLeft = rest ? Math.max(0, Math.ceil((rest.until - now) / 1000)) : 0;
+  useEffect(() => {
+    if (rest && restLeft === 0) {
+      setRest(null);
+      setRestDone(true);
+      try { navigator.vibrate?.([200, 100, 200]); } catch { /* not supported */ }
+      clearTimeout(doneTimer.current);
+      doneTimer.current = setTimeout(() => setRestDone(false), 4000);
+    }
+  }, [rest, restLeft]);
+
+  const startRest = (seconds: number) => {
     if (!seconds) return;
-    const t = Date.now();
-    setNow(t);
-    setRestUntil(t + seconds * 1000);
+    setRestDone(false);
+    setRest({ until: Date.now() + seconds * 1000, total: seconds });
   };
+  const shiftRest = (by: number) => {
+    if (!rest) return;
+    const until = Math.max(Date.now() + 1000, rest.until + by * 1000);
+    setRest({ until, total: Math.max(rest.total + by, 1) });
+  };
+
+  const update = (exercises: WorkoutExercise[]) => onChange({ ...workout, exercises });
   const setEx = (ei: number, patch: Partial<WorkoutExercise>) =>
-    onChange({ ...workout, exercises: workout.exercises.map((e, i) => (i === ei ? { ...e, ...patch } : e)) });
+    update(workout.exercises.map((e, i) => (i === ei ? { ...e, ...patch } : e)));
   const move = (ei: number, by: number) => {
     const to = ei + by;
     if (to < 0 || to >= workout.exercises.length) return;
     const list = [...workout.exercises];
     [list[ei], list[to]] = [list[to], list[ei]];
-    onChange({ ...workout, exercises: list });
+    update(list);
     setMenu(to);
   };
   /** Link an exercise with the next one as a superset, or unlink them. */
@@ -67,88 +98,47 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
     if (!b) return;
     const linked = a.superset && a.superset === b.superset;
     const id = a.superset ?? b.superset ?? newId();
-    onChange({
-      ...workout,
-      exercises: workout.exercises.map((e, i) =>
-        i === ei + 1 ? { ...e, superset: linked ? undefined : id }
-          : i === ei ? { ...e, superset: linked && workout.exercises[ei - 1]?.superset !== a.superset ? undefined : id } : e),
-    });
+    update(workout.exercises.map((e, i) =>
+      i === ei + 1 ? { ...e, superset: linked ? undefined : id }
+        : i === ei ? { ...e, superset: linked && workout.exercises[ei - 1]?.superset !== a.superset ? undefined : id } : e));
   };
-
   const setSet = (ei: number, si: number, patch: Partial<WorkoutSet>) => {
-    onChange({
-      ...workout,
-      exercises: workout.exercises.map((e, i) =>
-        i === ei ? { ...e, sets: e.sets.map((s, j) => (j === si ? { ...s, ...patch } : s)) } : e,
-      ),
-    });
+    update(workout.exercises.map((e, i) =>
+      i === ei ? { ...e, sets: e.sets.map((s, j) => (j === si ? { ...s, ...patch } : s)) } : e));
     if (patch.done) startRest(workout.exercises[ei].rest ?? REST_SECONDS);
   };
   const addSet = (ei: number) =>
-    onChange({
-      ...workout,
-      exercises: workout.exercises.map((e, i) => {
-        if (i !== ei) return e;
-        const last = e.sets[e.sets.length - 1];
-        return { ...e, sets: [...e.sets, { type: "normal", weight_kg: last?.weight_kg ?? 20, reps: last?.reps ?? 8, done: false }] };
-      }),
-    });
+    update(workout.exercises.map((e, i) => {
+      if (i !== ei) return e;
+      const last = e.sets[e.sets.length - 1];
+      return { ...e, sets: [...e.sets, { type: "normal", weight_kg: last?.weight_kg ?? 20, reps: last?.reps ?? 8, done: false }] };
+    }));
   const removeSet = (ei: number, si: number) =>
-    onChange({
-      ...workout,
-      exercises: workout.exercises.map((e, i) => (i === ei ? { ...e, sets: e.sets.filter((_, j) => j !== si) } : e)),
-    });
-  const removeExercise = (ei: number) =>
-    onChange({ ...workout, exercises: workout.exercises.filter((_, i) => i !== ei) });
+    update(workout.exercises.map((e, i) => (i === ei ? { ...e, sets: e.sets.filter((_, j) => j !== si) } : e)));
+  const removeExercise = (ei: number) => update(workout.exercises.filter((_, i) => i !== ei));
 
   const doneCount = workingSets(workout).length;
+  const openSets = workout.exercises.reduce((a, e) => a + e.sets.filter((s) => !s.done).length, 0);
 
   return (
-    <section>
-      <div className="live">
-        <div>
-          <input
-            className="wtitle" value={workout.title} aria-label="naam training"
-            onChange={(e) => onChange({ ...workout, title: e.target.value })}
-          />
-          <div className="stats">
-            <span><b>{clock(minutes(workout, now) * 60)}</b> bezig</span>
-            <span><b>{doneCount}</b> sets</span>
-            <span><b>{fmt(volume(workout))}</b> kg</span>
-          </div>
-        </div>
-        <div className="row">
-          {rest > 0 ? (
-            <button className="btn rest" onClick={() => setRestUntil(null)} aria-label="rusttimer stoppen">
-              Rust {clock(rest)}
-            </button>
-          ) : (
-            <button className="btn" onClick={() => startRest()}>Rust 1:30</button>
-          )}
-          <button className="btn lift" onClick={() => setConfirm("finish")}>Klaar</button>
-        </div>
+    <section className="logger">
+      <div className="wbar">
+        <button className="iconbtn" aria-label="Verkleinen (training loopt door)" title="Verkleinen" onClick={onMinimize}>⌄</button>
+        <input className="wtitle" value={workout.title} aria-label="naam training" onChange={(e) => onChange({ ...workout, title: e.target.value })} />
+        <button className="btn lift" onClick={() => setConfirm("finish")}>Klaar</button>
+      </div>
+      <div className="wstats">
+        <div><span className="mu small">Duur</span><b>{clock(minutes(workout, now) * 60)}</b></div>
+        <div><span className="mu small">Volume</span><b>{fmt(volume(workout))} kg</b></div>
+        <div><span className="mu small">Sets</span><b>{doneCount}</b></div>
       </div>
 
-      {confirm && (
-        <div className="msg confirm">
-          {confirm === "finish"
-            ? doneCount
-              ? `Training opslaan met ${doneCount} sets? Sets die je niet hebt afgevinkt vallen weg.`
-              : "Je hebt nog geen sets afgevinkt. Er wordt dan niets opgeslagen."
-            : "Training weggooien? Dit kun je niet ongedaan maken."}
-          <span className="row">
-            <button
-              className={`btn ${confirm === "finish" ? "lift" : ""}`}
-              onClick={() => { setConfirm(null); (confirm === "finish" ? onFinish : onDiscard)(); }}
-            >
-              {confirm === "finish" ? "Opslaan" : "Weggooien"}
-            </button>
-            <button className="link" onClick={() => setConfirm(null)}>Annuleren</button>
-          </span>
+      {workout.exercises.length === 0 && (
+        <div className="empty big-empty">
+          <b>Begin met een oefening</b>
+          <span className="mu">Tik op de knop hieronder om oefeningen toe te voegen.</span>
         </div>
       )}
-
-      {workout.exercises.length === 0 && <div className="empty">Voeg je eerste oefening toe met de knop hieronder.</div>}
 
       {workout.exercises.map((e, ei) => {
         const prev = previousSets(history, e.title);
@@ -157,7 +147,7 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
         const tipApplied = tip?.weight != null && e.sets.filter((s) => s.type !== "warmup" && !s.done).every((s) => s.weight_kg === tip.weight);
         const inSuperset = !!e.superset && (workout.exercises[ei - 1]?.superset === e.superset || workout.exercises[ei + 1]?.superset === e.superset);
         const linkedToNext = !!e.superset && workout.exercises[ei + 1]?.superset === e.superset;
-        const rest = e.rest ?? REST_SECONDS;
+        const restFor = e.rest ?? REST_SECONDS;
         return (
           <div className={`ex${inSuperset ? " ss" : ""}${linkedToNext ? " ss-next" : ""}`} key={ei}>
             {inSuperset && workout.exercises[ei - 1]?.superset !== e.superset && <div className="ss-label">Superset</div>}
@@ -169,15 +159,12 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
             {menu === ei && (
               <div className="exmenu">
                 <button onClick={() => { setNoteOpen({ ...noteOpen, [ei]: true }); setMenu(null); }}>Notitie</button>
-                <button onClick={() => setEx(ei, { rest: REST_OPTIONS[(REST_OPTIONS.indexOf(rest) + 1) % REST_OPTIONS.length] })}>
-                  Rust: {rest ? clock(rest) : "uit"}
-                </button>
                 {ei < workout.exercises.length - 1 && (
                   <button onClick={() => toggleSuperset(ei)}>{linkedToNext ? "Superset opheffen" : "Superset met volgende"}</button>
                 )}
                 <button onClick={() => move(ei, -1)} disabled={ei === 0}>Omhoog</button>
                 <button onClick={() => move(ei, 1)} disabled={ei === workout.exercises.length - 1}>Omlaag</button>
-                <button className="danger-text" onClick={() => { removeExercise(ei); setMenu(null); }}>Verwijderen</button>
+                <button className="danger-text" onClick={() => { removeExercise(ei); setMenu(null); }}>Oefening verwijderen</button>
               </div>
             )}
             {(noteOpen[ei] || e.notes) && (
@@ -187,100 +174,80 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
                 onBlur={(ev) => { if (!ev.target.value.trim()) { setEx(ei, { notes: undefined }); setNoteOpen({ ...noteOpen, [ei]: false }); } }}
               />
             )}
+            <button
+              className="restline" title="Tik om de rusttijd te wijzigen"
+              onClick={() => setEx(ei, { rest: REST_OPTIONS[(REST_OPTIONS.indexOf(restFor) + 1) % REST_OPTIONS.length] })}
+            >
+              ⏱ Rusttimer: <b>{restLabel(restFor)}</b>
+            </button>
             {tip && (
               <div className="tip">
-                <span>
-                  <span className="mu">Vorige keer {tip.last}.</span> {tip.advice}
-                </span>
+                <span><span className="mu">Vorige keer {tip.last}.</span> {tip.advice}</span>
                 {tip.weight != null && !tipApplied && (
                   <button
                     className="link tip-btn"
-                    onClick={() => onChange({
-                      ...workout,
-                      exercises: workout.exercises.map((x, i) => i !== ei ? x : {
-                        ...x,
-                        sets: x.sets.map((s) => (s.type !== "warmup" && !s.done ? { ...s, weight_kg: tip.weight! } : s)),
-                      }),
-                    })}
+                    onClick={() => setEx(ei, { sets: e.sets.map((s) => (s.type !== "warmup" && !s.done ? { ...s, weight_kg: tip.weight! } : s)) })}
                   >
                     Gebruik {fmt1(tip.weight)} kg
                   </button>
                 )}
               </div>
             )}
-            <div className="scroll">
-              <table>
-                <thead>
-                  <tr><th>Set</th><th>Vorige</th><th>kg</th><th>Reps</th><th aria-label="klaar">✓</th><th /></tr>
-                </thead>
-                <tbody>
-                  {e.sets.map((s, si) => {
-                    const p = prev[si];
-                    const pr = s.done && s.type !== "warmup" && best > 0 && s.weight_kg > best;
-                    return (
-                      <tr key={si} className={s.done ? "done" : ""}>
-                        <td>
-                          <button
-                            className={`settype t-${s.type}`}
-                            title={`${TYPE_NAME[s.type]} (tik om te wisselen: werkset, opwarm, tot falen, dropset)`}
-                            aria-label={`set ${si + 1}: ${TYPE_NAME[s.type]}, tik om te wisselen`}
-                            onClick={() => setSet(ei, si, { type: NEXT_TYPE[s.type] })}
-                          >
-                            {TYPE_LABEL[s.type] || e.sets.slice(0, si + 1).filter((x) => x.type !== "warmup").length}
-                          </button>
-                          {pr && <span className="pr">PR</span>}
-                        </td>
-                        <td className="mu small nowrap">{p ? `${fmt1(p.weight_kg)} × ${p.reps}` : "–"}</td>
-                        <td>
-                          <input
-                            type="number" inputMode="decimal" step="2.5" min={0} value={s.weight_kg}
-                            aria-label={`kg set ${si + 1}`}
-                            onChange={(ev) => setSet(ei, si, { weight_kg: Math.max(0, +ev.target.value || 0) })}
-                          />
-                        </td>
-                        <td>
-                          <input
-                            type="number" inputMode="numeric" min={0} value={s.reps} aria-label={`reps set ${si + 1}`}
-                            onChange={(ev) => setSet(ei, si, { reps: Math.max(0, Math.round(+ev.target.value || 0)) })}
-                          />
-                        </td>
-                        <td>
-                          <input
-                            type="checkbox" checked={s.done} aria-label={`set ${si + 1} klaar`}
-                            onChange={(ev) => setSet(ei, si, { done: ev.target.checked })}
-                          />
-                        </td>
-                        <td><button className="link" aria-label="verwijder set" onClick={() => removeSet(ei, si)}>✕</button></td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <div className="sets" role="table" aria-label={`sets ${e.title}`}>
+              <div className="setrow sethead" role="row">
+                <span>Set</span><span>Vorige</span><span>kg</span><span>Reps</span><span aria-label="klaar">✓</span>
+              </div>
+              {e.sets.map((s, si) => {
+                const p = prev[si];
+                const pr = s.done && s.type !== "warmup" && best > 0 && s.weight_kg > best;
+                return (
+                  <div key={si} className={`setrow${s.done ? " done" : ""}`} role="row">
+                    <button
+                      className={`settype t-${s.type}`}
+                      title={`${TYPE_NAME[s.type]} (tik om te wisselen: werkset, opwarm, tot falen, dropset)`}
+                      aria-label={`set ${si + 1}: ${TYPE_NAME[s.type]}, tik om te wisselen`}
+                      onClick={() => setSet(ei, si, { type: NEXT_TYPE[s.type] })}
+                    >
+                      {TYPE_LABEL[s.type] || e.sets.slice(0, si + 1).filter((x) => x.type !== "warmup").length}
+                    </button>
+                    <button
+                      className="prev" disabled={!p} title={p ? "Tik om over te nemen" : undefined}
+                      aria-label={p ? `vorige keer ${p.weight_kg} kg × ${p.reps}, overnemen` : "geen vorige"}
+                      onClick={() => p && setSet(ei, si, { weight_kg: p.weight_kg, reps: p.reps })}
+                    >
+                      {p ? `${fmt1(p.weight_kg)} × ${p.reps}` : "–"}
+                      {pr && <span className="pr">PR</span>}
+                    </button>
+                    <input
+                      type="number" inputMode="decimal" step="2.5" min={0} value={s.weight_kg} aria-label={`kg set ${si + 1}`}
+                      onFocus={(ev) => ev.target.select()}
+                      onChange={(ev) => setSet(ei, si, { weight_kg: Math.max(0, +ev.target.value || 0) })}
+                    />
+                    <input
+                      type="number" inputMode="numeric" min={0} value={s.reps} aria-label={`reps set ${si + 1}`}
+                      onFocus={(ev) => ev.target.select()}
+                      onChange={(ev) => setSet(ei, si, { reps: Math.max(0, Math.round(+ev.target.value || 0)) })}
+                    />
+                    <button
+                      className="tick" role="checkbox" aria-checked={s.done} aria-label={`set ${si + 1} klaar`}
+                      onClick={() => setSet(ei, si, { done: !s.done })}
+                    >
+                      ✓
+                    </button>
+                    <button className="delset" aria-label={`verwijder set ${si + 1}`} onClick={() => removeSet(ei, si)}>✕</button>
+                  </div>
+                );
+              })}
             </div>
-            <div className="row" style={{ marginTop: 8 }}>
-              <button className="btn addset" onClick={() => addSet(ei)}>+ Set</button>
-              <span className="mu small">Rust {rest ? clock(rest) : "uit"}</span>
-            </div>
+            <button className="btn addset" onClick={() => addSet(ei)}>+ Set toevoegen</button>
           </div>
         );
       })}
 
-      <button className="btn lift addex" onClick={() => setPicking(true)}>+ Oefening toevoegen</button>
-      {picking && (
-        <ExercisePicker
-          history={history} customExercises={customExercises} onAddCustom={onAddCustom}
-          onClose={() => setPicking(false)}
-          onPick={(names) => {
-            onChange({ ...workout, exercises: [...workout.exercises, ...names.map((n) => exerciseFrom(history, n))] });
-            setPicking(false);
-          }}
-        />
-      )}
-      {detail && <ExerciseDetail name={detail} history={history} onClose={() => setDetail(null)} />}
-
-      <div className="row" style={{ marginTop: 16 }}>
+      <div className="logger-actions">
+        <button className="btn food big-btn" onClick={() => setPicking(true)}>+ Oefening toevoegen</button>
         {routineName === null ? (
-          <button className="btn" disabled={!workout.exercises.length} onClick={() => { setRoutineName(workout.title); setSaved(""); }}>
+          <button className="btn big-btn" disabled={!workout.exercises.length} onClick={() => { setRoutineName(workout.title); setSaved(""); }}>
             Opslaan als schema
           </button>
         ) : (
@@ -291,18 +258,69 @@ export default function WorkoutLogger({ workout, history, onChange, onFinish, on
               const n = routineName.trim().slice(0, 40);
               if (!n) return;
               onSaveRoutine(n, workout.exercises.map((x) => x.title));
-              setSaved(`Schema "${n}" opgeslagen. Je vindt het bij Training starten.`);
+              setSaved(`Schema "${n}" opgeslagen. Je vindt het bij Training.`);
               setRoutineName(null);
             }}
           >
-            <input autoFocus value={routineName} onChange={(ev) => setRoutineName(ev.target.value)} aria-label="naam schema" placeholder="Naam, bijv. Upper A" />
+            <input autoFocus value={routineName} onChange={(ev) => setRoutineName(ev.target.value)} aria-label="naam schema" placeholder="Naam, bijv. Upper A" style={{ flex: 1 }} />
             <button className="btn" disabled={!routineName.trim()}>Opslaan</button>
             <button type="button" className="link" onClick={() => setRoutineName(null)}>Annuleren</button>
           </form>
         )}
-        <button className="link" onClick={() => setConfirm("discard")}>Training weggooien</button>
+        {saved && <div className="msg">{saved}</div>}
+        <button className="btn danger big-btn" onClick={() => setConfirm("discard")}>Training weggooien</button>
       </div>
-      {saved && <div className="msg">{saved}</div>}
+
+      {(rest || restDone) && (
+        <div className={`restbar${restDone ? " over" : ""}`} role="timer" aria-live="polite">
+          {rest ? (
+            <>
+              <div className="restbar-fill" style={{ width: `${(restLeft / rest.total) * 100}%` }} />
+              <button className="restbtn" onClick={() => shiftRest(-15)} aria-label="15 seconden minder">−15</button>
+              <div className="restbar-time"><span className="mu small">Rust</span><b>{clock(restLeft)}</b></div>
+              <button className="restbtn" onClick={() => shiftRest(15)} aria-label="15 seconden meer">+15</button>
+              <button className="restbtn skip" onClick={() => setRest(null)}>Overslaan</button>
+            </>
+          ) : (
+            <div className="restbar-time" style={{ flex: 1 }}><b>Rust voorbij, volgende set!</b></div>
+          )}
+        </div>
+      )}
+
+      {picking && (
+        <ExercisePicker
+          history={history} customExercises={customExercises} onAddCustom={onAddCustom}
+          onClose={() => setPicking(false)}
+          onPick={(names) => {
+            update([...workout.exercises, ...names.map((n) => exerciseFrom(history, n))]);
+            setPicking(false);
+          }}
+        />
+      )}
+      {detail && <ExerciseDetail name={detail} history={history} onClose={() => setDetail(null)} />}
+
+      {confirm === "finish" && (
+        <ConfirmDialog
+          title={doneCount ? "Training afronden?" : "Nog geen sets afgevinkt"}
+          text={doneCount
+            ? `Je slaat ${doneCount} ${doneCount === 1 ? "set" : "sets"} op.${openSets ? ` ${openSets} niet-afgevinkte ${openSets === 1 ? "set valt" : "sets vallen"} weg.` : ""}`
+            : "Vink eerst de sets af die je gedaan hebt. Zonder afgevinkte sets wordt er niets opgeslagen."}
+          confirmLabel={doneCount ? "Opslaan" : "Toch afsluiten"}
+          tone={doneCount ? "primary" : "danger"}
+          onConfirm={() => { setConfirm(null); setRest(null); onFinish(); }}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
+      {confirm === "discard" && (
+        <ConfirmDialog
+          title="Training weggooien?"
+          text="Alles van deze training wordt verwijderd. Dit kun je niet ongedaan maken."
+          confirmLabel="Weggooien"
+          tone="danger"
+          onConfirm={() => { setConfirm(null); setRest(null); onDiscard(); }}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
     </section>
   );
 }

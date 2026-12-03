@@ -210,6 +210,7 @@ export default function LiftEat() {
               onChange={updateActive}
               onFinish={finish}
               onDiscard={() => updateActive(null)}
+              onMinimize={() => go("food")}
               onDelete={remove}
               routines={routines}
               onRoutines={(r) => { setRoutines(r); save({ routines: r }); }}

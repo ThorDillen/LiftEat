@@ -7,6 +7,34 @@ import { burned, minutes, newId, personalRecords, topSet, volume, workingSets, t
 import { dayKey } from "@/lib/storage";
 import WorkoutLogger from "./WorkoutLogger";
 import WorkoutSummaryCard from "./WorkoutSummaryCard";
+import RoutineEditor from "./RoutineEditor";
+import ConfirmDialog from "./ConfirmDialog";
+
+/** A routine as a card: its exercises and a start button. */
+function RoutineCard({ name, exercises, hint, onStart, onEdit, onDelete }: {
+  name: string; exercises: string[]; hint?: string; onStart: () => void; onEdit?: () => void; onDelete?: () => void;
+}) {
+  const [menu, setMenu] = useState(false);
+  return (
+    <div className="card rcard">
+      <div className="exhead">
+        <b>{name}</b>
+        <span className="mu small">{hint ?? `${exercises.length} oefeningen`}</span>
+        {onEdit ? (
+          <button className="menubtn" aria-label={`opties ${name}`} aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
+        ) : <span />}
+      </div>
+      {menu && (
+        <div className="exmenu">
+          <button onClick={() => { setMenu(false); onEdit?.(); }}>Bewerken</button>
+          <button className="danger-text" onClick={() => { setMenu(false); onDelete?.(); }}>Verwijderen</button>
+        </div>
+      )}
+      <p className="mu rcard-list">{exercises.join(", ") || "Nog geen oefeningen"}</p>
+      <button className="btn food" style={{ width: "100%", justifyContent: "center" }} onClick={onStart}>Start schema</button>
+    </div>
+  );
+}
 import ExerciseProgress from "./ExerciseProgress";
 import ExercisePicker from "./ExercisePicker";
 import ExerciseDetail from "./ExerciseDetail";
@@ -24,6 +52,7 @@ interface Props {
   onChange: (w: Workout) => void;
   onFinish: () => void;
   onDiscard: () => void;
+  onMinimize: () => void;
   onDelete: (id: string) => void;
   routines: Routine[];
   onRoutines: (r: Routine[]) => void;
@@ -32,17 +61,18 @@ interface Props {
 }
 
 export default function TrainTab({
-  history, bodyKg, summary, onCloseSummary, active, today, onStart, onChange, onFinish, onDiscard, onDelete, routines, onRoutines, customExercises, onAddCustom,
+  history, bodyKg, summary, onCloseSummary, active, today, onStart, onChange, onFinish, onDiscard, onMinimize, onDelete, routines, onRoutines, customExercises, onAddCustom,
 }: Props) {
   const [deleting, setDeleting] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [editingRoutine, setEditingRoutine] = useState<Routine | "new" | null>(null);
+  const [deletingRoutine, setDeletingRoutine] = useState<Routine | null>(null);
   const [browsing, setBrowsing] = useState(false);
   const [detail, setDetail] = useState<string | null>(null);
 
   if (active) {
     return (
       <WorkoutLogger
-        workout={active} history={history} onChange={onChange} onFinish={onFinish} onDiscard={onDiscard}
+        workout={active} history={history} onChange={onChange} onFinish={onFinish} onDiscard={onDiscard} onMinimize={onMinimize}
         customExercises={customExercises} onAddCustom={onAddCustom}
         onSaveRoutine={(name, exercises) => {
           // Same name replaces the old plan.
@@ -61,38 +91,51 @@ export default function TrainTab({
   return (
     <section>
       {summary && <WorkoutSummaryCard summary={summary} onClose={onCloseSummary} />}
-      <div className="card">
-        <h2>Training starten</h2>
-        {routines.length > 0 && (
-          <>
-            <div className="woh" style={{ marginBottom: 6 }}>
-              <span className="mu small">Je eigen schema&apos;s</span>
-              <button className="link" style={{ padding: 0 }} onClick={() => setEditing(!editing)}>{editing ? "Klaar" : "Bewerken"}</button>
-            </div>
-            <div className="row" style={{ marginBottom: 12 }}>
-              {routines.map((r) =>
-                editing ? (
-                  <button key={r.id} className="btn chip-del" onClick={() => onRoutines(routines.filter((x) => x.id !== r.id))} aria-label={`verwijder schema ${r.name}`}>
-                    {r.name} <span aria-hidden="true">✕</span>
-                  </button>
-                ) : (
-                  <button key={r.id} className="btn lift" onClick={() => onStart(r.name, r.exercises)} title={r.exercises.join(", ")}>{r.name}</button>
-                ),
-              )}
-            </div>
-            <span className="mu small">Standaard</span>
-          </>
-        )}
-        <div className="row" style={{ marginTop: routines.length ? 6 : 0 }}>
-          {[...Object.keys(ROUTINES), ...lastTitles].map((t, i) => (
-            <button key={t} className={`btn ${i === 0 && !routines.length ? "lift" : ""}`} onClick={() => onStart(t)}>{t}</button>
-          ))}
-          <button className="btn" onClick={() => onStart("Training")}>Lege training</button>
-        </div>
-        <p className="mu small" style={{ margin: "10px 0 0" }}>
-          Je gewichten van de vorige keer staan al ingevuld. Sla een training op als schema om hem hier terug te zien.
-        </p>
+      <h2 className="section-title">Snel starten</h2>
+      <button className="btn food big-btn" style={{ marginTop: 10 }} onClick={() => onStart("Training")}>+ Lege training starten</button>
+
+      <div className="woh" style={{ marginTop: 24 }}>
+        <h2 style={{ margin: 0 }}>Schema&apos;s</h2>
+        <button className="btn" onClick={() => setEditingRoutine("new")}>+ Nieuw schema</button>
       </div>
+      <div className="routines">
+        {routines.map((r) => (
+          <RoutineCard
+            key={r.id} name={r.name} exercises={r.exercises}
+            onStart={() => onStart(r.name, r.exercises)}
+            onEdit={() => setEditingRoutine(r)}
+            onDelete={() => setDeletingRoutine(r)}
+          />
+        ))}
+        {[...Object.entries(ROUTINES), ...lastTitles.map((t) => [t, null] as const)].map(([t, list]) => (
+          <RoutineCard
+            key={t} name={t} exercises={list ?? (recent.find((w) => w.title === t)?.exercises.map((e) => e.title) ?? [])}
+            hint={list ? "Voorbeeldschema" : "Eerdere training"}
+            onStart={() => onStart(t)}
+          />
+        ))}
+      </div>
+      {editingRoutine && (
+        <RoutineEditor
+          routine={editingRoutine === "new" ? undefined : editingRoutine}
+          history={history} customExercises={customExercises} onAddCustom={onAddCustom}
+          onClose={() => setEditingRoutine(null)}
+          onSave={(r) => {
+            const rest = routines.filter((x) => x.id !== r.id && x.name.toLowerCase() !== r.name.toLowerCase());
+            onRoutines([...rest, r]);
+            setEditingRoutine(null);
+          }}
+        />
+      )}
+      {deletingRoutine && (
+        <ConfirmDialog
+          title={`Schema "${deletingRoutine.name}" verwijderen?`}
+          text="Je trainingen blijven bewaard; alleen het schema verdwijnt."
+          confirmLabel="Verwijderen" tone="danger"
+          onConfirm={() => { onRoutines(routines.filter((x) => x.id !== deletingRoutine.id)); setDeletingRoutine(null); }}
+          onCancel={() => setDeletingRoutine(null)}
+        />
+      )}
 
       <button className="btn wide-btn" style={{ marginTop: 16 }} onClick={() => setBrowsing(true)}>
         Oefeningen <span className="mu small">· bibliotheek, records en geschiedenis</span>
