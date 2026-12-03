@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MEALS, type FoodEntry, type Meal } from "@/lib/types";
 import AmountPicker from "./AmountPicker";
 import Sheet from "./Sheet";
+import FoodThumb from "./FoodThumb";
 import { fmt, round1 } from "./format";
 
 /** The basic-food name without a brand suffix, so natural units still apply. */
@@ -46,7 +47,9 @@ export default function EditEntry({ entry, onSave, onDelete, onClose }: {
         </div>
       }
     >
-      {entry.photo && <img className="edit-photo" src={entry.photo} alt="" />}
+      {entry.photo ? <img className="edit-photo" src={entry.photo} alt="" /> : (
+        <div style={{ marginBottom: 12 }}><FoodThumb name={entry.name} image={entry.image} size={72} /></div>
+      )}
       <div className="field">
         <span>Hoeveelheid</span>
         <AmountPicker name={baseName(entry.name)} serving={null} grams={entry.grams} onChange={(g, p) => { setGrams(g); setPortion(p); }} />

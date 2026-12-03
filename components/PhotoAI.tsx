@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { thumbnail } from "@/lib/thumb";
 import { MEALS, type AnalyzeResponse, type AnalyzedItem, type FoodEntry, type Meal } from "@/lib/types";
 import { guessMeal } from "@/lib/meals";
 import { newId } from "@/lib/workouts";
@@ -22,18 +23,6 @@ async function toJpegBase64(file: File): Promise<string> {
   let bin = "";
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(bin);
-}
-
-/** A small thumbnail (about 5 KB) to keep with the logged food. */
-async function thumbnail(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const size = 128;
-  const s = Math.min(bitmap.width, bitmap.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  canvas.getContext("2d")!.drawImage(bitmap, (bitmap.width - s) / 2, (bitmap.height - s) / 2, s, s, 0, 0, size, size);
-  return canvas.toDataURL("image/jpeg", 0.6);
 }
 
 /** The signed-in user's token, which the server checks before using the AI. */

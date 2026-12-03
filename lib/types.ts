@@ -19,6 +19,8 @@ export interface FoodEntry {
   photo?: string;
   /** How it was entered, e.g. "2 stuks", when not in plain grams. */
   portion?: string;
+  /** Product picture (Open Food Facts URL or own thumbnail). */
+  image?: string;
 }
 
 export interface Goals {
@@ -101,6 +103,8 @@ export interface CustomFood {
   serving: number | null;
   /** Barcode, when it was added after a scan that found nothing. */
   code?: string;
+  /** Own photo of the product (small JPEG data URL). */
+  image?: string;
 }
 
 /** A combination of foods saved to add again in one tap. */
@@ -117,4 +121,5 @@ export interface FavoriteFood {
   brand: string;
   per100: { kcal: number; protein: number; carbs: number; fat: number; fiber?: number; sugar?: number; salt?: number };
   serving: number | null;
+  image?: string;
 }

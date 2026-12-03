@@ -1,4 +1,5 @@
 import { OFF_HEADERS, cleanBrand, type ProductHit } from "@/lib/off";
+import { offFrontImage } from "@/lib/foodImage";
 
 export const runtime = "nodejs";
 
@@ -24,7 +25,8 @@ export async function GET(req: Request) {
     const code = String(h.code ?? "");
     if (!name || !code || seen.has(code)) continue;
     seen.add(code);
-    hits.push({ code, name, brand: cleanBrand(h.brands) });
+    const image = offFrontImage(code, h.images?.selected?.front);
+    hits.push({ code, name, brand: cleanBrand(h.brands), ...(image ? { image } : {}) });
   }
   return Response.json({ hits });
 }

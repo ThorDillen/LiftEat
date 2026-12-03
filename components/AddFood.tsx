@@ -9,6 +9,7 @@ import { guessMeal } from "@/lib/meals";
 import { newId } from "@/lib/workouts";
 import BarcodeScanner from "./BarcodeScanner";
 import AmountPicker from "./AmountPicker";
+import FoodThumb from "./FoodThumb";
 import CustomFoodForm from "./CustomFoodForm";
 import { fmt, round1 } from "./format";
 
@@ -49,13 +50,16 @@ function recentProducts(days: Record<string, FoodEntry[]>): Product[] {
         ...(e.sugar !== undefined ? { sugar: e.sugar * f } : {}),
         ...(e.salt !== undefined ? { salt: e.salt * f } : {}),
       }, e.grams));
+      if (e.image) out[out.length - 1].image = e.image;
       if (out.length === 8) return out;
     }
   }
   return out;
 }
 
-const fromCustom = (f: CustomFood): Product => ({ code: `custom:${f.id}`, name: f.name, brand: "", per100: f.per100, serving: f.serving });
+const fromCustom = (f: CustomFood): Product => ({
+  code: `custom:${f.id}`, name: f.name, brand: "", per100: f.per100, serving: f.serving, ...(f.image ? { image: f.image } : {}),
+});
 
 export default function AddFood({
   days, onAdd, customFoods, onCustomFoods, onPhoto, savedMeals, onSavedMeals, favorites, onFavorites,
@@ -182,6 +186,7 @@ export default function AddFood({
       ...(sugar !== undefined ? { sugar: round1(sugar * f) } : {}),
       ...(salt !== undefined ? { salt: Math.round(salt * f * 100) / 100 } : {}),
       ...(portion ? { portion } : {}),
+      ...(picked.image ? { image: picked.image } : {}),
     }]);
     setMessage(`${picked.name} toegevoegd aan ${meal.toLowerCase()}.`);
     setPicked(null);
@@ -222,7 +227,8 @@ export default function AddFood({
         />
       ) : picked ? (
         <div className="picked">
-          <div className="woh">
+          <div className="woh picked-head">
+            <FoodThumb name={picked.name} image={picked.image} size={56} />
             <b>
               <button
                 className={`star${favorites.some((f) => f.code === picked.code) ? " on" : ""}`}
@@ -231,7 +237,7 @@ export default function AddFood({
                 onClick={() => onFavorites(
                   favorites.some((f) => f.code === picked.code)
                     ? favorites.filter((f) => f.code !== picked.code)
-                    : [{ code: picked.code, name: picked.name, brand: picked.brand, per100: picked.per100, serving: picked.serving }, ...favorites],
+                    : [{ code: picked.code, name: picked.name, brand: picked.brand, per100: picked.per100, serving: picked.serving, ...(picked.image ? { image: picked.image } : {}) }, ...favorites],
                 )}
               >
                 {favorites.some((f) => f.code === picked.code) ? "★" : "☆"}
@@ -267,13 +273,17 @@ export default function AddFood({
         <div className="results">
           {localHits.map((p) => (
             <button key={p.code} className="result" onClick={() => choose(p)}>
-              <span>{p.name}</span>
-              <span className="mu small">{p.code.startsWith("custom:") ? "eigen product" : "basis"} · {fmt(p.per100.kcal)} kcal/100 g</span>
+              <FoodThumb name={p.name} image={p.image} />
+              <span className="rtext">
+                <span>{p.name}</span>
+                <span className="mu small">{p.code.startsWith("custom:") ? "eigen product" : "basis"} · {fmt(p.per100.kcal)} kcal/100 g</span>
+              </span>
             </button>
           ))}
           {hits.map((h) => (
             <button key={h.code} className="result" onClick={() => loadProduct(h.code)}>
-              <span>{h.name}</span><span className="mu small">{h.brand}</span>
+              <FoodThumb name={h.name} image={h.image} />
+              <span className="rtext"><span>{h.name}</span><span className="mu small">{h.brand}</span></span>
             </button>
           ))}
           {searching && <div className="mu small" style={{ padding: 8 }}>Zoeken…</div>}
@@ -291,7 +301,7 @@ export default function AddFood({
               <div className="mu small" style={{ marginBottom: 6 }}>Favorieten</div>
               <div className="row">
                 {favorites.map((f) => (
-                  <button key={f.code} className="chip fav" onClick={() => choose({ ...f })}>★ {f.name}</button>
+                  <button key={f.code} className="chip fav pchip" onClick={() => choose({ ...f })}><FoodThumb name={f.name} image={f.image} size={26} /> {f.name}</button>
                 ))}
               </div>
             </div>
@@ -339,7 +349,7 @@ export default function AddFood({
               <div className="mu small" style={{ marginBottom: 6 }}>Recent gegeten</div>
               <div className="row">
                 {recent.map((p) => (
-                  <button key={p.code} className="chip" onClick={() => choose(p)}>{p.name}</button>
+                  <button key={p.code} className="chip pchip" onClick={() => choose(p)}><FoodThumb name={p.name} image={p.image} size={26} /> {p.name}</button>
                 ))}
               </div>
             </div>
@@ -357,6 +367,7 @@ export default function AddFood({
               {customFoods.map((f) => (
                 <div className="item own-item" key={f.id}>
                   <button className="linkish" onClick={() => { setManaging(false); choose(fromCustom(f)); }}>
+                    <FoodThumb name={f.name} image={f.image} size={30} />{" "}
                     {f.name} <span className="mu small">{fmt(f.per100.kcal)} kcal/100 g{f.code ? " · barcode" : ""}</span>
                   </button>
                   <button className="link" aria-label={`verwijder ${f.name}`} onClick={() => onCustomFoods(customFoods.filter((x) => x.id !== f.id))}>✕</button>

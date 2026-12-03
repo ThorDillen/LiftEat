@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { parseLabel } from "@/lib/label";
+import { thumbnail } from "@/lib/thumb";
+import FoodThumb from "./FoodThumb";
 import type { CustomFood } from "@/lib/types";
 import { newId } from "@/lib/workouts";
 
@@ -22,6 +24,7 @@ export default function CustomFoodForm({ initialName = "", code, onSave, onCance
   const [name, setName] = useState(initialName);
   const [v, setV] = useState({ kcal: "", protein: "", carbs: "", fat: "", fiber: "", sugar: "", salt: "", serving: "" });
   const [reading, setReading] = useState("");
+  const [image, setImage] = useState<string | undefined>();
 
   /** Read the nutrition table from a photo of the label, on this device. */
   const readLabel = async (file: File) => {
@@ -79,6 +82,7 @@ export default function CustomFoodForm({ initialName = "", code, onSave, onCance
           },
           serving: num(v.serving) || null,
           ...(code ? { code } : {}),
+          ...(image ? { image } : {}),
         });
       }}
     >
@@ -87,12 +91,18 @@ export default function CustomFoodForm({ initialName = "", code, onSave, onCance
         Neem de waarden per 100 g over van het etiket.{code ? ` Barcode ${code} wordt eraan gekoppeld, zodat scannen de volgende keer werkt.` : ""}
       </p>
       <div className="row" style={{ marginBottom: 10 }}>
+        <FoodThumb name={name || "?"} image={image} size={48} />
+        <label className="btn" htmlFor="product-photo">{image ? "Andere productfoto" : "Productfoto"}</label>
+        <input
+          id="product-photo" type="file" accept="image/*" capture="environment" hidden
+          onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setImage(await thumbnail(f).catch(() => undefined)); }}
+        />
         <label className="btn" htmlFor="label-photo">Foto van etiket</label>
         <input
           id="label-photo" type="file" accept="image/*" capture="environment" hidden
           onChange={(e) => { const f = e.target.files?.[0]; if (f) readLabel(f); e.target.value = ""; }}
         />
-        <span className="mu small">vult de waarden automatisch in</span>
+        <span className="mu small">het etiket vult de waarden automatisch in</span>
       </div>
       {reading && <div className="msg">{reading}</div>}
       <label className="field">

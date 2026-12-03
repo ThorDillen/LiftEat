@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { MEALS, type CustomFood, type FavoriteFood, type FoodEntry, type Meal, type SavedMeal } from "@/lib/types";
 import AddFood from "./AddFood";
+import FoodThumb from "./FoodThumb";
 import EditEntry from "./EditEntry";
 import PhotoAI from "./PhotoAI";
 import { newId } from "@/lib/workouts";
@@ -86,7 +87,7 @@ export default function FoodTab({
                 items.map((e) => (
                   <div className="item" key={e.id}>
                     <button className="food-name" onClick={() => setEditing(e)} title="Aanpassen">
-                      {e.photo && <img className="food-thumb" src={e.photo} alt="" />}
+                      <FoodThumb name={e.name} image={e.photo ?? e.image} size={40} />
                       {e.name} <span className="mu">{e.portion ? `${e.portion} · ` : ""}{fmt(e.grams)} g · {fmt(e.protein)}E {fmt(e.carbs)}K {fmt(e.fat)}V</span>
                     </button>
                     <b className="nowrap">{fmt(e.kcal)} kcal</b>

@@ -13,7 +13,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ code: s
   const { code } = await params;
   if (!isBarcode(code)) return Response.json({ error: "Ongeldige barcode." }, { status: 400 });
 
-  const url = `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=code,product_name,product_name_nl,brands,nutriments,serving_quantity`;
+  const url = `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=code,product_name,product_name_nl,brands,nutriments,serving_quantity,image_front_small_url`;
   let res: Response;
   try {
     res = await fetch(url, { headers: OFF_HEADERS, next: { revalidate: 86400 } });
@@ -41,6 +41,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ code: s
       ...(n.salt_100g !== undefined ? { salt: num(n.salt_100g) } : {}),
     },
     serving: num(p.serving_quantity) || null,
+    ...(typeof p.image_front_small_url === "string" && p.image_front_small_url.startsWith("https://images.openfoodfacts.org/")
+      ? { image: p.image_front_small_url } : {}),
   };
   return Response.json(product);
 }

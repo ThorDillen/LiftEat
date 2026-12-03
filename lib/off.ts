@@ -4,6 +4,8 @@ export interface ProductHit {
   code: string;
   name: string;
   brand: string;
+  /** Small product photo (Open Food Facts), or a thumbnail for own products. */
+  image?: string;
 }
 
 export interface Product extends ProductHit {
