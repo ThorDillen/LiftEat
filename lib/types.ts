@@ -94,7 +94,7 @@ export interface CustomFood {
   id: string;
   name: string;
   /** Nutrients per 100 g. */
-  per100: { kcal: number; protein: number; carbs: number; fat: number };
+  per100: { kcal: number; protein: number; carbs: number; fat: number; fiber?: number; sugar?: number; salt?: number };
   /** Usual portion in grams, if given. */
   serving: number | null;
   /** Barcode, when it was added after a scan that found nothing. */
