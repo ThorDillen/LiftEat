@@ -2,6 +2,8 @@
 
 import type { Workout } from "@/lib/types";
 import { infoFor } from "@/lib/exercises";
+import { howTo } from "@/lib/howto";
+import HowToSlides from "./HowToSlides";
 import { exerciseRecords, exerciseSessions } from "@/lib/workouts";
 import LineChart from "./LineChart";
 import Sheet from "./Sheet";
@@ -14,10 +16,30 @@ export default function ExerciseDetail({ name, history, onClose }: { name: strin
   const info = infoFor(name);
   const sessions = exerciseSessions(history, name);
   const rec = exerciseRecords(sessions);
+  const how = howTo(name);
 
   return (
     <Sheet title={name} onClose={onClose}>
       <p className="mu" style={{ marginTop: 0 }}>{info ? `${info.muscle} · ${info.equipment}` : "Eigen oefening"}</p>
+      {how && (
+        <>
+          <HowToSlides name={name} howTo={how} />
+          <div className="muscles">
+            <div><span className="mu small">Hoofdspieren</span><div className="chips">{how.primary.map((m) => <span key={m} className="mchip main">{m}</span>)}</div></div>
+            {how.secondary.length > 0 && (
+              <div><span className="mu small">Werken mee</span><div className="chips">{how.secondary.map((m) => <span key={m} className="mchip">{m}</span>)}</div></div>
+            )}
+          </div>
+          <h3 style={{ margin: "20px 0 8px" }}>Zo doe je hem</h3>
+          <ol className="steps">
+            {how.steps.map((st, k) => (
+              <li key={k}><span className="stepno">STAP {k + 1}</span><span>{st.text}</span></li>
+            ))}
+          </ol>
+          <div className="tipbox"><b>Tip</b> {how.tip}</div>
+          <h3 style={{ margin: "22px 0 8px" }}>Jouw records</h3>
+        </>
+      )}
       {!rec ? (
         <div className="empty">Je hebt deze oefening nog niet gedaan. Na je eerste training zie je hier je records en voortgang.</div>
       ) : (
@@ -60,6 +82,7 @@ export default function ExerciseDetail({ name, history, onClose }: { name: strin
           ))}
         </>
       )}
+      {how && <p className="mu small" style={{ marginTop: 20 }}>Foto&apos;s: free-exercise-db (publiek domein).</p>}
     </Sheet>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { exercisePhoto, howTo } from "@/lib/howto";
+
 import { useMemo, useState } from "react";
 import type { Workout } from "@/lib/types";
 import { EQUIPMENT, LIBRARY, MUSCLES, type Equipment, type Muscle } from "@/lib/exercises";
@@ -76,7 +78,10 @@ export default function ExercisePicker({ history, customExercises, onAddCustom, 
               key={e.name} className={`exrow-btn${on ? " on" : ""}`} aria-pressed={onPick ? on : undefined}
               onClick={() => (onPick ? toggle(e.name) : onOpen?.(e.name))}
             >
-              <span className="exicon" aria-hidden="true">{e.name.charAt(0)}</span>
+              {howTo(e.name)
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img className="exthumb" src={exercisePhoto(e.name, "t")} alt="" loading="lazy" />
+                : <span className="exicon" aria-hidden="true">{e.name.charAt(0)}</span>}
               <span>
                 <b>{e.name}</b>
                 <span className="mu small">{[e.muscle, e.equipment].filter(Boolean).join(" · ")}{n ? ` · ${n}× gedaan` : ""}</span>

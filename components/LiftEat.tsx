@@ -135,7 +135,7 @@ export default function LiftEat() {
   const remove = (id: string) => {
     const next = workouts.filter((w) => w.id !== id);
     setWorkouts(next);
-    save({ workouts: next });
+    save({ workouts: next, deletedWorkouts: [...load().deletedWorkouts, id].slice(-1000) });
   };
 
   const todayWorkouts = useMemo(

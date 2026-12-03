@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { SetType, Workout, WorkoutExercise, WorkoutSet } from "@/lib/types";
 import ExercisePicker from "./ExercisePicker";
 import ExerciseDetail from "./ExerciseDetail";
+import { exercisePhoto, howTo } from "@/lib/howto";
 import ConfirmDialog from "./ConfirmDialog";
 import { REST_SECONDS, bestWeight, exerciseFrom, minutes, newId, previousSets, progression, volume, workingSets } from "@/lib/workouts";
 import { fmt, fmt1 } from "./format";
@@ -152,7 +153,13 @@ export default function WorkoutLogger({
           <div className={`ex${inSuperset ? " ss" : ""}${linkedToNext ? " ss-next" : ""}`} key={ei}>
             {inSuperset && workout.exercises[ei - 1]?.superset !== e.superset && <div className="ss-label">Superset</div>}
             <div className="exhead">
-              <button className="extitle" onClick={() => setDetail(e.title)} title="Bekijk geschiedenis en records">{e.title}</button>
+              <button className="extitle" onClick={() => setDetail(e.title)} title="Uitleg, records en geschiedenis">
+                {howTo(e.title) && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="exthumb" src={exercisePhoto(e.title, "t")} alt="" />
+                )}
+                <span>{e.title}</span>
+              </button>
               <span className="mu small nowrap">{best ? `Record ${fmt1(best)} kg` : "Eerste keer"}</span>
               <button className="menubtn" aria-label={`opties ${e.title}`} aria-expanded={menu === ei} onClick={() => setMenu(menu === ei ? null : ei)}>⋯</button>
             </div>

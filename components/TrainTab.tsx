@@ -63,7 +63,8 @@ interface Props {
 export default function TrainTab({
   history, bodyKg, summary, onCloseSummary, active, today, onStart, onChange, onFinish, onDiscard, onMinimize, onDelete, routines, onRoutines, customExercises, onAddCustom,
 }: Props) {
-  const [deleting, setDeleting] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<Workout | null>(null);
+  const [woMenu, setWoMenu] = useState<string | null>(null);
   const [editingRoutine, setEditingRoutine] = useState<Routine | "new" | null>(null);
   const [deletingRoutine, setDeletingRoutine] = useState<Routine | null>(null);
   const [browsing, setBrowsing] = useState(false);
@@ -157,14 +158,20 @@ export default function TrainTab({
         const isToday = dayKey(start) === today;
         return (
           <div className={`wo${isToday ? " today" : ""}`} key={w.id}>
-            <div className="woh">
+            <div className="exhead">
               <b>{w.title || "Training"}</b>
               <span className="mu small">
                 {isToday ? "Vandaag" : start.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" })}
                 {" · "}
                 {start.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}
               </span>
+              <button className="menubtn" aria-label={`opties ${w.title || "training"}`} aria-expanded={woMenu === w.id} onClick={() => setWoMenu(woMenu === w.id ? null : w.id)}>⋯</button>
             </div>
+            {woMenu === w.id && (
+              <div className="exmenu">
+                <button className="danger-text" onClick={() => { setWoMenu(null); setDeleting(w); }}>Training verwijderen</button>
+              </div>
+            )}
             <div className="stats">
               <span><b>{fmt(minutes(w))}</b> min</span>
               <span><b>{workingSets(w).length}</b> sets</span>
@@ -188,20 +195,18 @@ export default function TrainTab({
                 );
               })}
             </div>
-            <div className="row" style={{ marginTop: 6 }}>
-              {deleting === w.id ? (
-                <>
-                  <span className="small">Deze training verwijderen?</span>
-                  <button className="btn" onClick={() => { onDelete(w.id); setDeleting(null); }}>Verwijderen</button>
-                  <button className="link" onClick={() => setDeleting(null)}>Annuleren</button>
-                </>
-              ) : (
-                <button className="link" style={{ padding: 0 }} onClick={() => setDeleting(w.id)}>Verwijderen</button>
-              )}
-            </div>
           </div>
         );
       })}
+      {deleting && (
+        <ConfirmDialog
+          title="Training verwijderen?"
+          text={`${deleting.title || "Training"} van ${new Date(deleting.start_time).toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" })} verdwijnt, ook uit je records en grafieken. Dit kun je niet ongedaan maken.`}
+          confirmLabel="Verwijderen" tone="danger"
+          onConfirm={() => { onDelete(deleting.id); setDeleting(null); }}
+          onCancel={() => setDeleting(null)}
+        />
+      )}
     </section>
   );
 }

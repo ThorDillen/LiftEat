@@ -345,6 +345,8 @@ input[type="search"] { min-height: 44px; }
 .exrow-btn.on .exicon { background: var(--food); color: var(--on-accent); }
 .check { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--ln); font-weight: 800; color: var(--food-ink); }
 .extitle { border: 0; background: none; padding: 0; font: inherit; font-weight: 800; font-size: 17px; color: var(--food-ink); text-align: left; cursor: pointer; }
+.extitle { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.extitle .exthumb { width: 40px; height: 40px; }
 .addex { width: 100%; justify-content: center; margin-top: 4px; }
 .wide-btn { width: 100%; justify-content: flex-start; gap: 6px; }
 .hist { padding: 10px 0; border-bottom: 1px solid var(--ln); }
@@ -459,3 +461,29 @@ input[type="search"] { min-height: 44px; }
 .picked-head b { flex: 1; min-width: 0; }
 .food-name { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; }
 .food-name .fthumb { grid-row: span 2; }
+
+/* Exercise how-to: slideshow, muscles, steps */
+.howto { margin: 4px 0 6px; }
+.slides { position: relative; aspect-ratio: 3 / 2; border-radius: 16px; overflow: hidden; background: var(--sf2); border: 1px solid var(--ln); }
+.slides img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s ease; user-select: none; }
+.slides img.on { opacity: 1; }
+.slides-empty { position: absolute; inset: 0; display: grid; place-items: center; }
+.slide-badge { position: absolute; left: 10px; top: 10px; background: rgb(0 0 0 / .62); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .06em; padding: 5px 9px; border-radius: 999px; }
+.slide-nav, .slide-play { position: absolute; border: 0; background: rgb(0 0 0 / .5); color: #fff; font: inherit; cursor: pointer; display: grid; place-items: center; }
+.slide-nav { top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; font-size: 24px; line-height: 1; }
+.slide-nav.prev { left: 8px; }
+.slide-nav.next { right: 8px; }
+.slide-play { right: 10px; top: 10px; width: 32px; height: 32px; border-radius: 50%; font-size: 12px; }
+.slide-caption { min-height: 3.9em; margin: 10px 2px 4px; font-size: 15px; line-height: 1.35; }
+.slide-dots { display: flex; justify-content: center; gap: 8px; }
+.slide-dots button { width: 9px; height: 9px; padding: 0; border-radius: 50%; border: 0; background: var(--ln); cursor: pointer; }
+.slide-dots button[aria-selected="true"] { background: var(--lift); width: 22px; border-radius: 99px; }
+.muscles { display: grid; gap: 10px; margin-top: 16px; }
+.muscles .chips { margin-top: 4px; }
+.mchip { font-size: 13px; padding: 5px 10px; border-radius: 999px; background: var(--sf2); border: 1px solid var(--ln); }
+.mchip.main { background: color-mix(in srgb, var(--lift) 22%, var(--sf)); border-color: color-mix(in srgb, var(--lift) 50%, var(--ln)); color: var(--lift-ink); font-weight: 700; }
+.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.steps li { display: grid; gap: 4px; padding: 12px; border-radius: 12px; background: var(--sf2); }
+.stepno { font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--lift-ink); }
+.tipbox { margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--food) 45%, var(--ln)); background: color-mix(in srgb, var(--food) 10%, var(--sf)); }
+.exthumb { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex: none; background: var(--sf2); }

@@ -33,12 +33,14 @@ export interface AppData {
   savedMeals: SavedMeal[];
   /** Starred products. */
   favorites: FavoriteFood[];
+  /** Ids of workouts deleted on purpose, so syncing never brings them back. */
+  deletedWorkouts: string[];
   /** Last local change (ms), used to sync with the account. */
   updatedAt: number;
 }
 
 export const DEFAULT_GOALS: Goals = { kcal: 2400, protein: 160, carbs: 260, fat: 75 };
-const EMPTY: AppData = { days: {}, goals: DEFAULT_GOALS, workouts: [], active: null, profile: null, name: "", weights: [], routines: [], customExercises: [], customFoods: [], water: {}, savedMeals: [], favorites: [], updatedAt: 0 };
+const EMPTY: AppData = { days: {}, goals: DEFAULT_GOALS, workouts: [], active: null, profile: null, name: "", weights: [], routines: [], customExercises: [], customFoods: [], water: {}, savedMeals: [], favorites: [], deletedWorkouts: [], updatedAt: 0 };
 
 const KEY = "lifteat:v1";
 
@@ -61,6 +63,7 @@ export function load(): AppData {
         water: s.water && typeof s.water === "object" ? s.water : {},
         savedMeals: Array.isArray(s.savedMeals) ? s.savedMeals : [],
         favorites: Array.isArray(s.favorites) ? s.favorites : [],
+        deletedWorkouts: Array.isArray(s.deletedWorkouts) ? s.deletedWorkouts : [],
         updatedAt: typeof s.updatedAt === "number" ? s.updatedAt : 0,
       };
     }
@@ -112,6 +115,7 @@ export function parseBackup(text: string): AppData | null {
       water: d.water && typeof d.water === "object" ? d.water : {},
       savedMeals: Array.isArray(d.savedMeals) ? d.savedMeals : [],
       favorites: Array.isArray(d.favorites) ? d.favorites : [],
+      deletedWorkouts: Array.isArray(d.deletedWorkouts) ? d.deletedWorkouts : [],
       updatedAt: typeof d.updatedAt === "number" ? d.updatedAt : 0,
     };
   } catch {
