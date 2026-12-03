@@ -78,6 +78,7 @@ export default function DaySummary({ entries, goals, bonus, todayWorkouts, activ
           <span className="nowrap"><b>{fmt(value)}</b> / {fmt(goal)} g</span>
         </div>
       ))}
+      <Details entries={entries} />
       <div className="water">
         <div className="mac" style={{ marginTop: 14 }}>
           <span>Water</span>
@@ -107,5 +108,34 @@ export default function DaySummary({ entries, goals, bonus, todayWorkouts, activ
         {isToday && proteinLeft > 20 && t.kcal > 0 && <> Nog {fmt(proteinLeft)} g eiwit te gaan.</>}
       </div>
     </div>
+  );
+}
+
+/** Fiber, sugar and salt for the day, as far as the logged products tell. */
+function Details({ entries }: { entries: FoodEntry[] }) {
+  if (!entries.length) return null;
+  const sum = (k: "fiber" | "sugar" | "salt") => entries.reduce((a, e) => a + (e[k] ?? 0), 0);
+  const known = entries.filter((e) => e.fiber !== undefined || e.sugar !== undefined || e.salt !== undefined).length;
+  const rows: [string, number, number, string, string][] = [
+    ["Vezels", sum("fiber"), 30, "g", "doel ± 30 g"],
+    ["Suikers", sum("sugar"), 50, "g", "liefst minder dan 50 g"],
+    ["Zout", sum("salt"), 6, "g", "max 6 g"],
+  ];
+  return (
+    <details className="daydetails">
+      <summary className="mu small">Vezels, suiker en zout</summary>
+      {rows.map(([label, v, goal, unit, hint]) => (
+        <div className="mac" key={label} title={hint}>
+          <span>{label}</span>
+          <div className="track">
+            <i style={{ width: `${Math.min(100, (v / goal) * 100)}%`, background: label === "Vezels" ? "var(--food)" : v > goal ? "var(--lift)" : "var(--mu)" }} />
+          </div>
+          <span className="nowrap"><b>{label === "Zout" ? (Math.round(v * 10) / 10).toLocaleString("nl-NL") : fmt(v)}</b> / {goal} {unit}</span>
+        </div>
+      ))}
+      <p className="mu small" style={{ margin: "8px 0 0" }}>
+        {known === entries.length ? "Van alle producten bekend." : `Bekend van ${known} van de ${entries.length} producten; bij de rest staan deze waarden er niet bij.`}
+      </p>
+    </details>
   );
 }

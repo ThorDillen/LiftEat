@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MEALS, type CustomFood, type FavoriteFood, type FoodEntry, type Meal, type SavedMeal } from "@/lib/types";
 import type { Product, ProductHit } from "@/lib/off";
 import { isBarcode } from "@/lib/off";
-import { FOODS, PIECES } from "@/lib/foods";
+import { FOODS, FOOD_DETAILS, PIECES } from "@/lib/foods";
 import { guessMeal } from "@/lib/meals";
 import { newId } from "@/lib/workouts";
 import BarcodeScanner from "./BarcodeScanner";
@@ -32,7 +32,7 @@ const localProduct = (name: string, per100: Product["per100"], serving: number |
 });
 
 const basics = () =>
-  Object.entries(FOODS).map(([name, [kcal, protein, carbs, fat]]) => localProduct(name, { kcal, protein, carbs, fat }));
+  Object.entries(FOODS).map(([name, [kcal, protein, carbs, fat]]) => localProduct(name, { kcal, protein, carbs, fat, ...FOOD_DETAILS[name] }));
 
 /** Up to 8 distinct foods from the latest entries, as per-100 g products. */
 function recentProducts(days: Record<string, FoodEntry[]>): Product[] {
@@ -43,7 +43,12 @@ function recentProducts(days: Record<string, FoodEntry[]>): Product[] {
       if (seen.has(e.name) || !e.grams) continue;
       seen.add(e.name);
       const f = 100 / e.grams;
-      out.push(localProduct(e.name, { kcal: e.kcal * f, protein: e.protein * f, carbs: e.carbs * f, fat: e.fat * f }, e.grams));
+      out.push(localProduct(e.name, {
+        kcal: e.kcal * f, protein: e.protein * f, carbs: e.carbs * f, fat: e.fat * f,
+        ...(e.fiber !== undefined ? { fiber: e.fiber * f } : {}),
+        ...(e.sugar !== undefined ? { sugar: e.sugar * f } : {}),
+        ...(e.salt !== undefined ? { salt: e.salt * f } : {}),
+      }, e.grams));
       if (out.length === 8) return out;
     }
   }

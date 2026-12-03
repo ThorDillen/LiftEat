@@ -2,7 +2,11 @@ import { OFF_HEADERS, cleanBrand, isBarcode, type Product } from "@/lib/off";
 
 export const runtime = "nodejs";
 
-const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : Number(v) || 0);
+/** Numbers from Open Food Facts, rounded (it sends values like 4.3000001907349). */
+const num = (v: unknown) => {
+  const n = typeof v === "number" && Number.isFinite(v) ? v : Number(v) || 0;
+  return Math.round(n * 100) / 100;
+};
 
 /** Nutrition per 100 g for one product, by barcode. */
 export async function GET(_req: Request, { params }: { params: Promise<{ code: string }> }) {
@@ -29,7 +33,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ code: s
     code: String(p.code ?? code),
     name: String(p.product_name_nl || p.product_name || "Onbekend product").trim(),
     brand: cleanBrand(p.brands),
-    per100: { kcal, protein: num(n.proteins_100g), carbs: num(n.carbohydrates_100g), fat: num(n.fat_100g) },
+    per100: {
+      kcal, protein: num(n.proteins_100g), carbs: num(n.carbohydrates_100g), fat: num(n.fat_100g),
+      // Details only when the product lists them; "unknown" is not "zero".
+      ...(n.fiber_100g !== undefined ? { fiber: num(n.fiber_100g) } : {}),
+      ...(n.sugars_100g !== undefined ? { sugar: num(n.sugars_100g) } : {}),
+      ...(n.salt_100g !== undefined ? { salt: num(n.salt_100g) } : {}),
+    },
     serving: num(p.serving_quantity) || null,
   };
   return Response.json(product);

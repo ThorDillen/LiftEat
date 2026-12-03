@@ -4,6 +4,7 @@ import { dayKey } from "@/lib/storage";
 import type { Profile } from "@/lib/calc";
 import GoalCalculator from "./GoalCalculator";
 import WeightCard from "./WeightCard";
+import NutritionWeek from "./NutritionWeek";
 import { fmt } from "./format";
 
 interface Props {
@@ -75,6 +76,7 @@ export default function ProgressTab({ days, workouts, goals, profile, onGoals, o
           ))}
         </div>
       </div>
+      <NutritionWeek days={days} workouts={workouts} goals={goals} bodyKg={profile?.weightKg} />
       <div style={{ marginTop: 16 }}>
         <WeightCard weights={weights} profile={profile} goals={goals} onWeights={onWeights} onProfile={onProfile} />
       </div>

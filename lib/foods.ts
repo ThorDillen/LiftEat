@@ -38,3 +38,27 @@ export const PIECES: Record<string, { label: string; plural: string; grams: numb
   "Halfvolle melk": { label: "glas", plural: "glazen", grams: 250 },
   "Magere kwark": { label: "bakje", plural: "bakjes", grams: 250 },
 };
+
+/** Approximate fiber, sugar and salt per 100 g for the basic foods (common food-table values). */
+export const FOOD_DETAILS: Record<string, { fiber: number; sugar: number; salt: number }> = {
+  Havermout: { fiber: 10, sugar: 1, salt: 0.01 },
+  Kipfilet: { fiber: 0, sugar: 0, salt: 0.15 },
+  "Rijst (gekookt)": { fiber: 0.4, sugar: 0.1, salt: 0 },
+  "Pasta (gekookt)": { fiber: 1.8, sugar: 0.6, salt: 0 },
+  Banaan: { fiber: 2.6, sugar: 12, salt: 0 },
+  Appel: { fiber: 2.4, sugar: 10, salt: 0 },
+  "Magere kwark": { fiber: 0, sugar: 4, salt: 0.1 },
+  "Griekse yoghurt": { fiber: 0, sugar: 4, salt: 0.1 },
+  Ei: { fiber: 0, sugar: 1, salt: 0.35 },
+  Volkorenbrood: { fiber: 7, sugar: 3, salt: 1.1 },
+  Pindakaas: { fiber: 7, sugar: 7, salt: 0.9 },
+  Zalm: { fiber: 0, sugar: 0, salt: 0.1 },
+  Broccoli: { fiber: 2.6, sugar: 1.7, salt: 0.08 },
+  "Halfvolle melk": { fiber: 0, sugar: 4.8, salt: 0.1 },
+  Avocado: { fiber: 6.7, sugar: 0.7, salt: 0 },
+  "Whey proteïne": { fiber: 0, sugar: 6, salt: 0.5 },
+  Rundergehakt: { fiber: 0, sugar: 0, salt: 0.2 },
+  "Aardappel (gekookt)": { fiber: 1.8, sugar: 0.8, salt: 0 },
+  "Kaas 48+": { fiber: 0, sugar: 0, salt: 1.8 },
+  Amandelen: { fiber: 12.5, sugar: 4.4, salt: 0 },
+};

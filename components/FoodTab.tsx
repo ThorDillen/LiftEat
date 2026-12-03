@@ -71,7 +71,17 @@ export default function FoodTab({
           const before = previous.filter((e) => e.meal === m);
           return (
             <div className="meal" key={m}>
-              <h3><span>{m}</span><span className="mu">{fmt(items.reduce((a, e) => a + e.kcal, 0))} kcal</span></h3>
+              <h3>
+                <span>{m}</span>
+                <span className="mu">
+                  {items.length > 0 && (
+                    <span className="small meal-macros">
+                      {fmt(items.reduce((a, e) => a + e.protein, 0))}E {fmt(items.reduce((a, e) => a + e.carbs, 0))}K {fmt(items.reduce((a, e) => a + e.fat, 0))}V ·{" "}
+                    </span>
+                  )}
+                  {fmt(items.reduce((a, e) => a + e.kcal, 0))} kcal
+                </span>
+              </h3>
               {items.length ? (
                 items.map((e) => (
                   <div className="item" key={e.id}>

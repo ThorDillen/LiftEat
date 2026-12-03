@@ -436,3 +436,13 @@ input[type="search"] { min-height: 44px; }
 .food-name:hover { color: var(--food-ink); }
 .amount .quick { margin-top: 8px; gap: 6px; }
 .edit-photo { width: 100%; max-height: 180px; object-fit: cover; border-radius: 12px; margin-bottom: 12px; }
+.meal-macros { font-weight: 400; }
+.daydetails { margin-top: 12px; }
+.daydetails summary { cursor: pointer; padding: 4px 0; }
+.goaldays { display: grid; gap: 10px; margin-top: 16px; }
+.goalrow { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; }
+.dots { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.dots i { font-style: normal; font-size: 11px; font-weight: 700; display: grid; place-items: center; aspect-ratio: 1; max-width: 30px; border-radius: 50%; text-transform: uppercase; }
+.dots i.ok { background: var(--food); color: var(--on-accent); }
+.dots i.miss { background: color-mix(in srgb, var(--lift) 25%, var(--sf)); color: var(--lift-ink); }
+.dots i.none { background: var(--sf2); color: var(--mu); }
