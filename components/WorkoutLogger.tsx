@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { SetType, Workout, WorkoutExercise, WorkoutSet } from "@/lib/types";
+import type { SetType, Workout, WorkoutExercise, WorkoutSet, CustomExerciseInfo } from "@/lib/types";
 import ExercisePicker from "./ExercisePicker";
 import ExerciseDetail from "./ExerciseDetail";
 import { exercisePhoto, howTo } from "@/lib/howto";
@@ -18,7 +18,8 @@ interface Props {
   /** Leave the workout screen while the workout keeps running. */
   onMinimize: () => void;
   customExercises: string[];
-  onAddCustom: (name: string) => void;
+  onAddCustom: (name: string, info?: CustomExerciseInfo) => void;
+  customExerciseInfo: Record<string, CustomExerciseInfo>;
   onSaveRoutine: (name: string, exercises: string[]) => void;
 }
 
@@ -35,7 +36,7 @@ const REST_OPTIONS = [0, 60, 90, 120, 180, 240];
 let restState: { until: number; total: number } | null = null;
 
 export default function WorkoutLogger({
-  workout, history, onChange, onFinish, onDiscard, onMinimize, customExercises, onAddCustom, onSaveRoutine,
+  workout, history, onChange, onFinish, onDiscard, onMinimize, customExercises, customExerciseInfo, onAddCustom, onSaveRoutine,
 }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [rest, setRestState] = useState(restState);
@@ -296,7 +297,7 @@ export default function WorkoutLogger({
 
       {picking && (
         <ExercisePicker
-          history={history} customExercises={customExercises} onAddCustom={onAddCustom}
+          history={history} customExercises={customExercises} customExerciseInfo={customExerciseInfo} onAddCustom={onAddCustom}
           onClose={() => setPicking(false)}
           onPick={(names) => {
             update([...workout.exercises, ...names.map((n) => exerciseFrom(history, n))]);

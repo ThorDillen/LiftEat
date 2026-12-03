@@ -87,6 +87,14 @@ export interface WeightEntry {
 }
 
 /** A saved workout plan: a name and its exercises in order. */
+/** What the user told about an exercise they added themselves. */
+export interface CustomExerciseInfo {
+  muscle: string;
+  equipment?: string;
+  /** Own steps, one per line. */
+  steps?: string;
+}
+
 export interface Routine {
   id: string;
   name: string;

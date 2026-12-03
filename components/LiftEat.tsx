@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { CustomFood, FavoriteFood, FoodEntry, Goals, Routine, SavedMeal, WeightEntry, Workout } from "@/lib/types";
+import type { CustomExerciseInfo, CustomFood, FavoriteFood, FoodEntry, Goals, Routine, SavedMeal, WeightEntry, Workout } from "@/lib/types";
 import { DEFAULT_GOALS, clearAll, dayKey, load, replaceAll, save, type AppData } from "@/lib/storage";
 import { burned, finishWorkout, startWorkout, summarize, type WorkoutSummary } from "@/lib/workouts";
 import type { Profile } from "@/lib/calc";
@@ -36,6 +36,7 @@ export default function LiftEat() {
   const [weights, setWeights] = useState<WeightEntry[]>([]);
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [customExercises, setCustomExercises] = useState<string[]>([]);
+  const [customExerciseInfo, setCustomExerciseInfo] = useState<Record<string, CustomExerciseInfo>>({});
   const [customFoods, setCustomFoods] = useState<CustomFood[]>([]);
   const [water, setWater] = useState<Record<string, number>>({});
   const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
@@ -52,6 +53,7 @@ export default function LiftEat() {
     setWeights(s.weights);
     setRoutines(s.routines);
     setCustomExercises(s.customExercises);
+    setCustomExerciseInfo(s.customExerciseInfo);
     setCustomFoods(s.customFoods);
     setWater(s.water);
     setSavedMeals(s.savedMeals);
@@ -221,11 +223,13 @@ export default function LiftEat() {
               routines={routines}
               onRoutines={(r) => { setRoutines(r); save({ routines: r }); }}
               customExercises={customExercises}
-              onAddCustom={(n) => {
-                if (customExercises.includes(n)) return;
-                const next = [...customExercises, n];
+              customExerciseInfo={customExerciseInfo}
+              onAddCustom={(n, info) => {
+                const next = customExercises.includes(n) ? customExercises : [...customExercises, n];
+                const nextInfo = info ? { ...customExerciseInfo, [n]: info } : customExerciseInfo;
                 setCustomExercises(next);
-                save({ customExercises: next });
+                setCustomExerciseInfo(nextInfo);
+                save({ customExercises: next, customExerciseInfo: nextInfo });
               }}
             />
           )}

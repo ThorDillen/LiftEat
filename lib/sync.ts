@@ -41,6 +41,7 @@ function fromCloud(row: { data: unknown; updated_at: string }): AppData {
     weights: Array.isArray(d.weights) ? d.weights : [],
     routines: Array.isArray(d.routines) ? d.routines : [],
     customExercises: Array.isArray(d.customExercises) ? d.customExercises : [],
+    customExerciseInfo: d.customExerciseInfo && typeof d.customExerciseInfo === "object" ? d.customExerciseInfo : {},
     customFoods: Array.isArray(d.customFoods) ? d.customFoods : [],
     water: d.water && typeof d.water === "object" ? d.water : {},
     savedMeals: Array.isArray(d.savedMeals) ? d.savedMeals : [],
@@ -78,6 +79,7 @@ export function merge(a: AppData, b: AppData): AppData {
     weights: unionBy(newer.weights ?? [], (newer === a ? b : a).weights ?? [], (w) => w.date).sort((x, y) => x.date.localeCompare(y.date)),
     routines: unionBy(newer.routines ?? [], (newer === a ? b : a).routines ?? [], (r) => r.id),
     customExercises: [...new Set([...(a.customExercises ?? []), ...(b.customExercises ?? [])])],
+    customExerciseInfo: { ...((newer === a ? b : a).customExerciseInfo ?? {}), ...(newer.customExerciseInfo ?? {}) },
     customFoods: unionBy(newer.customFoods ?? [], (newer === a ? b : a).customFoods ?? [], (f) => f.id),
     water: { ...((newer === a ? b : a).water ?? {}), ...(newer.water ?? {}) },
     savedMeals: unionBy(newer.savedMeals ?? [], (newer === a ? b : a).savedMeals ?? [], (m) => m.id),
@@ -122,7 +124,7 @@ export function startSync(
       // This device holds another account's data: never mix it into this one.
       const fresh: AppData = row
         ? fromCloud(row)
-        : { ...load(), days: {}, workouts: [], weights: [], routines: [], customExercises: [], customFoods: [], water: {}, savedMeals: [], favorites: [], deletedWorkouts: [], active: null, profile: null, name: "", updatedAt: Date.now() };
+        : { ...load(), days: {}, workouts: [], weights: [], routines: [], customExercises: [], customExerciseInfo: {}, customFoods: [], water: {}, savedMeals: [], favorites: [], deletedWorkouts: [], active: null, profile: null, name: "", updatedAt: Date.now() };
       write(fresh);
       if (!stopped) onData(fresh);
       if (row) {

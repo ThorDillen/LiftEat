@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Routine, Workout } from "@/lib/types";
+import type { Routine, Workout, CustomExerciseInfo } from "@/lib/types";
 import { ROUTINES } from "@/lib/exercises";
 import { burned, minutes, newId, personalRecords, topSet, volume, workingSets, type WorkoutSummary } from "@/lib/workouts";
 import { dayKey } from "@/lib/storage";
@@ -57,11 +57,12 @@ interface Props {
   routines: Routine[];
   onRoutines: (r: Routine[]) => void;
   customExercises: string[];
-  onAddCustom: (name: string) => void;
+  onAddCustom: (name: string, info?: CustomExerciseInfo) => void;
+  customExerciseInfo: Record<string, CustomExerciseInfo>;
 }
 
 export default function TrainTab({
-  history, bodyKg, summary, onCloseSummary, active, today, onStart, onChange, onFinish, onDiscard, onMinimize, onDelete, routines, onRoutines, customExercises, onAddCustom,
+  history, bodyKg, summary, onCloseSummary, active, today, onStart, onChange, onFinish, onDiscard, onMinimize, onDelete, routines, onRoutines, customExercises, customExerciseInfo, onAddCustom,
 }: Props) {
   const [deleting, setDeleting] = useState<Workout | null>(null);
   const [woMenu, setWoMenu] = useState<string | null>(null);
@@ -74,7 +75,7 @@ export default function TrainTab({
     return (
       <WorkoutLogger
         workout={active} history={history} onChange={onChange} onFinish={onFinish} onDiscard={onDiscard} onMinimize={onMinimize}
-        customExercises={customExercises} onAddCustom={onAddCustom}
+        customExercises={customExercises} customExerciseInfo={customExerciseInfo} onAddCustom={onAddCustom}
         onSaveRoutine={(name, exercises) => {
           // Same name replaces the old plan.
           const rest = routines.filter((r) => r.name.toLowerCase() !== name.toLowerCase());
@@ -119,7 +120,7 @@ export default function TrainTab({
       {editingRoutine && (
         <RoutineEditor
           routine={editingRoutine === "new" ? undefined : editingRoutine}
-          history={history} customExercises={customExercises} onAddCustom={onAddCustom}
+          history={history} customExercises={customExercises} customExerciseInfo={customExerciseInfo} onAddCustom={onAddCustom}
           onClose={() => setEditingRoutine(null)}
           onSave={(r) => {
             const rest = routines.filter((x) => x.id !== r.id && x.name.toLowerCase() !== r.name.toLowerCase());
@@ -143,7 +144,7 @@ export default function TrainTab({
       </button>
       {browsing && (
         <ExercisePicker
-          history={history} customExercises={customExercises} onAddCustom={onAddCustom}
+          history={history} customExercises={customExercises} customExerciseInfo={customExerciseInfo} onAddCustom={onAddCustom}
           onClose={() => setBrowsing(false)} onOpen={(n) => setDetail(n)}
         />
       )}

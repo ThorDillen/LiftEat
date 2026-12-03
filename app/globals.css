@@ -506,3 +506,7 @@ input[type="search"] { min-height: 44px; }
 .stepcard p { margin: 0; padding: 12px; font-size: 15px; line-height: 1.35; }
 .slide-dots { margin-top: 10px; }
 .hero-stats b small { font-size: 13px; font-weight: 700; color: var(--mu); }
+.sheet .field { margin-top: 14px; }
+.sheet .field textarea, .sheet .field input { width: 100%; }
+.add-own { width: 100%; justify-content: center; margin-top: 10px; border-style: dashed; border-color: color-mix(in srgb, var(--food) 55%, var(--ln)); color: var(--food-ink); font-weight: 700; }
+.own-tag { margin-left: 6px; font-size: 11px; font-weight: 800; letter-spacing: .04em; padding: 2px 6px; border-radius: 6px; vertical-align: 2px; background: color-mix(in srgb, var(--food) 18%, var(--sf)); color: var(--food-ink); }

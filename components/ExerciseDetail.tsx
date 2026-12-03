@@ -20,6 +20,10 @@ export default function ExerciseDetail({ name, history, onClose }: { name: strin
   const sessions = exerciseSessions(history, name);
   const rec = exerciseRecords(sessions);
   const how = howTo(name);
+  const own = info ? undefined : load().customExerciseInfo[name];
+  const ownSteps = (own?.steps ?? "").split("\n").map((x) => x.trim()).filter(Boolean);
+  const primary = how?.primary ?? (own ? [own.muscle] : []);
+  const secondary = how?.secondary ?? [];
   const [sex, setSex] = useState<Sex>(() => {
     try {
       const saved = localStorage.getItem("lifteat:bodymap");
@@ -35,8 +39,8 @@ export default function ExerciseDetail({ name, history, onClose }: { name: strin
 
   return (
     <Sheet title={name} onClose={onClose}>
-      <p className="mu" style={{ marginTop: 0 }}>{info ? `${info.muscle} · ${info.equipment}` : "Eigen oefening"}</p>
-      {how && (
+      <p className="mu" style={{ marginTop: 0 }}>{info ? `${info.muscle} · ${info.equipment}` : ["Eigen oefening", own?.muscle, own?.equipment].filter(Boolean).join(" · ")}</p>
+      {(how || own) && (
         <>
           <div className="hero-ex">
             <div className="seg" role="radiogroup" aria-label="figuur">
@@ -44,20 +48,31 @@ export default function ExerciseDetail({ name, history, onClose }: { name: strin
                 <button key={x} role="radio" aria-checked={sex === x} onClick={() => pickSex(x)}>{x === "man" ? "Man" : "Vrouw"}</button>
               ))}
             </div>
-            <BodyMap primary={how.primary} secondary={how.secondary} sex={sex} />
+            <BodyMap primary={primary} secondary={secondary} sex={sex} />
             <div className="hero-stats">
               <div><b>{avg ? fmt1(avg) : "–"}<small> kg</small></b><span>gemiddeld</span></div>
               <div><b>{rec ? fmt1(rec.heaviest.weight_kg) : "–"}<small> kg</small></b><span>zwaarste</span></div>
               <div><b>{sessions.length}<small>×</small></b><span>gedaan</span></div>
             </div>
             <div className="hero-legend">
-              <span><i className="hot" /> {how.primary.join(", ")}</span>
-              {how.secondary.length > 0 && <span><i className="warm" /> {how.secondary.join(", ")}</span>}
+              <span><i className="hot" /> {primary.join(", ")}</span>
+              {secondary.length > 0 && <span><i className="warm" /> {secondary.join(", ")}</span>}
             </div>
           </div>
-          <h3 style={{ margin: "22px 0 10px" }}>Zo doe je hem</h3>
-          <HowToSlides name={name} howTo={how} />
-          <div className="tipbox"><b>Tip</b> {how.tip}</div>
+          {how ? (
+            <>
+              <h3 style={{ margin: "22px 0 10px" }}>Zo doe je hem</h3>
+              <HowToSlides name={name} howTo={how} />
+              <div className="tipbox"><b>Tip</b> {how.tip}</div>
+            </>
+          ) : ownSteps.length > 0 && (
+            <>
+              <h3 style={{ margin: "22px 0 10px" }}>Zo doe je hem</h3>
+              <ol className="steps">
+                {ownSteps.map((t, k) => <li key={k}><span className="stepno">STAP {k + 1}</span><span>{t}</span></li>)}
+              </ol>
+            </>
+          )}
           <h3 style={{ margin: "22px 0 8px" }}>Jouw records</h3>
         </>
       )}

@@ -1,6 +1,6 @@
 "use client";
 
-import type { CustomFood, FavoriteFood, FoodEntry, Goals, Routine, SavedMeal, WeightEntry, Workout } from "./types";
+import type { CustomExerciseInfo, CustomFood, FavoriteFood, FoodEntry, Goals, Routine, SavedMeal, WeightEntry, Workout } from "./types";
 import type { Profile } from "./calc";
 
 /**
@@ -25,6 +25,7 @@ export interface AppData {
   routines: Routine[];
   /** Exercise names the person added to the library. */
   customExercises: string[];
+  customExerciseInfo: Record<string, CustomExerciseInfo>;
   /** Products the person added. */
   customFoods: CustomFood[];
   /** Water drunk per day (YYYY-MM-DD → ml). */
@@ -40,7 +41,7 @@ export interface AppData {
 }
 
 export const DEFAULT_GOALS: Goals = { kcal: 2400, protein: 160, carbs: 260, fat: 75 };
-const EMPTY: AppData = { days: {}, goals: DEFAULT_GOALS, workouts: [], active: null, profile: null, name: "", weights: [], routines: [], customExercises: [], customFoods: [], water: {}, savedMeals: [], favorites: [], deletedWorkouts: [], updatedAt: 0 };
+const EMPTY: AppData = { days: {}, goals: DEFAULT_GOALS, workouts: [], active: null, profile: null, name: "", weights: [], routines: [], customExercises: [], customExerciseInfo: {}, customFoods: [], water: {}, savedMeals: [], favorites: [], deletedWorkouts: [], updatedAt: 0 };
 
 const KEY = "lifteat:v1";
 
@@ -59,6 +60,7 @@ export function load(): AppData {
         weights: Array.isArray(s.weights) ? s.weights : [],
         routines: Array.isArray(s.routines) ? s.routines : [],
         customExercises: Array.isArray(s.customExercises) ? s.customExercises : [],
+        customExerciseInfo: s.customExerciseInfo && typeof s.customExerciseInfo === "object" ? s.customExerciseInfo : {},
         customFoods: Array.isArray(s.customFoods) ? s.customFoods : [],
         water: s.water && typeof s.water === "object" ? s.water : {},
         savedMeals: Array.isArray(s.savedMeals) ? s.savedMeals : [],
@@ -111,6 +113,7 @@ export function parseBackup(text: string): AppData | null {
       weights: Array.isArray(d.weights) ? d.weights : [],
       routines: Array.isArray(d.routines) ? d.routines : [],
       customExercises: Array.isArray(d.customExercises) ? d.customExercises : [],
+      customExerciseInfo: d.customExerciseInfo && typeof d.customExerciseInfo === "object" ? d.customExerciseInfo : {},
       customFoods: Array.isArray(d.customFoods) ? d.customFoods : [],
       water: d.water && typeof d.water === "object" ? d.water : {},
       savedMeals: Array.isArray(d.savedMeals) ? d.savedMeals : [],

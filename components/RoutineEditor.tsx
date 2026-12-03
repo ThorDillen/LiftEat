@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Routine, Workout } from "@/lib/types";
+import type { Routine, Workout, CustomExerciseInfo } from "@/lib/types";
 import { infoFor } from "@/lib/exercises";
 import { newId } from "@/lib/workouts";
 import ExercisePicker from "./ExercisePicker";
@@ -11,13 +11,14 @@ interface Props {
   routine?: Routine;
   history: Workout[];
   customExercises: string[];
-  onAddCustom: (name: string) => void;
+  onAddCustom: (name: string, info?: CustomExerciseInfo) => void;
+  customExerciseInfo: Record<string, CustomExerciseInfo>;
   onSave: (r: Routine) => void;
   onClose: () => void;
 }
 
 /** Create or edit a routine without starting a workout. */
-export default function RoutineEditor({ routine, history, customExercises, onAddCustom, onSave, onClose }: Props) {
+export default function RoutineEditor({ routine, history, customExercises, customExerciseInfo, onAddCustom, onSave, onClose }: Props) {
   const [name, setName] = useState(routine?.name ?? "");
   const [list, setList] = useState<string[]>(routine?.exercises ?? []);
   const [picking, setPicking] = useState(false);
@@ -64,7 +65,7 @@ export default function RoutineEditor({ routine, history, customExercises, onAdd
       <button className="btn big-btn" style={{ marginTop: 12 }} onClick={() => setPicking(true)}>+ Oefening toevoegen</button>
       {picking && (
         <ExercisePicker
-          history={history} customExercises={customExercises} onAddCustom={onAddCustom}
+          history={history} customExercises={customExercises} customExerciseInfo={customExerciseInfo} onAddCustom={onAddCustom}
           onClose={() => setPicking(false)}
           onPick={(names) => { setList([...list, ...names]); setPicking(false); }}
         />
