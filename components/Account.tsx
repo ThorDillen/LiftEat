@@ -71,82 +71,92 @@ export default function Account({ name, profile, goals, days, workouts, onName, 
     <section className="account">
       <ProfileStats workouts={workouts} name={name} />
 
-      <h2 className="section-title">Instellingen</h2>
-      <div className="card acc-head">
-        <div className="avatar big-avatar" aria-hidden="true">{(name || "?").trim().charAt(0).toUpperCase() || "?"}</div>
-        <form
-          className="field" style={{ flex: 1 }}
-          onSubmit={(e) => { e.preventDefault(); onName(draft.trim()); setMsg("Naam opgeslagen."); }}
-        >
-          <span>Je naam</span>
-          <span className="row">
-            <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Hoe heet je?" maxLength={40} style={{ flex: 1, minWidth: 140 }} />
-            <button className="btn" disabled={draft.trim() === name}>Opslaan</button>
-          </span>
-        </form>
-      </div>
-
+      <p className="over group-title">Instellingen</p>
       {msg && <div className="msg">{msg}</div>}
-
-      <div className="card">
-        <div className="woh"><h2 style={{ margin: 0 }}>Je gegevens en doel</h2><button className="link" onClick={onEditProfile}>Aanpassen</button></div>
-        {p ? (
-          <dl className="facts">
-            <div><dt>Gewicht</dt><dd>{weight}</dd></div>
-            <div><dt>Lengte</dt><dd>{height}</dd></div>
-            <div><dt>Leeftijd</dt><dd>{p.age} jaar</dd></div>
-            <div><dt>Gym</dt><dd>{GYM_DAYS[p.gymDays].label} per week</dd></div>
-            <div><dt>Doel</dt><dd>{AIMS[p.aim].label}</dd></div>
-            <div><dt>Rustdag</dt><dd>{fmt(goals.kcal)} kcal</dd></div>
-          </dl>
-        ) : (
-          <p className="mu" style={{ margin: "8px 0 0" }}>Nog niet ingevuld. Tik op Aanpassen om je dagdoel te berekenen.</p>
-        )}
-      </div>
-
-
-      <div className="card">
-        <h2>Back-up</h2>
-        <p className="mu" style={{ marginTop: -4 }}>
-          Download een back-up om je gegevens veilig te bewaren of zonder account naar een ander apparaat over te zetten.
-        </p>
-        <div className="row">
-          <button className="btn food" onClick={download}>Back-up downloaden</button>
-          <label className="btn" htmlFor="restore">Back-up terugzetten</label>
-          <input id="restore" ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => pick(e.target.files?.[0])} />
-        </div>
-        {pending && (
-          <div className="msg confirm" style={{ marginTop: 12 }}>
-            <span>
-              Back-up gevonden met {pending.workouts.length} {pending.workouts.length === 1 ? "training" : "trainingen"} en{" "}
-              {Object.values(pending.days).filter((d) => d.length).length} dag(en) eten. Dit vervangt alles wat nu op dit apparaat staat.
-            </span>
-            <span className="row">
-              <button className="btn food" onClick={() => { onRestore(pending); setDraft(pending.name); setPending(null); setMsg("Back-up teruggezet."); }}>
-                Terugzetten
-              </button>
-              <button className="link" onClick={() => setPending(null)}>Annuleren</button>
-            </span>
+      <div className="card group">
+        <details className="grow">
+          <summary><span>Naam</span><span className="mu">{name || "Nog niet ingevuld"}</span></summary>
+          <form
+            className="row grow-body"
+            onSubmit={(e) => { e.preventDefault(); onName(draft.trim()); setMsg("Naam opgeslagen."); }}
+          >
+            <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Hoe heet je?" maxLength={40} aria-label="Je naam" style={{ flex: 1, minWidth: 140 }} />
+            <button className="btn" disabled={draft.trim() === name}>Opslaan</button>
+          </form>
+        </details>
+        <details className="grow">
+          <summary><span>Gegevens en doel</span><span className="mu">{p ? `${weight} · ${AIMS[p.aim].label}` : "Nog niet ingevuld"}</span></summary>
+          <div className="grow-body">
+            {p ? (
+              <dl className="facts">
+                <div><dt>Gewicht</dt><dd>{weight}</dd></div>
+                <div><dt>Lengte</dt><dd>{height}</dd></div>
+                <div><dt>Leeftijd</dt><dd>{p.age} jaar</dd></div>
+                <div><dt>Gym</dt><dd>{GYM_DAYS[p.gymDays].label} per week</dd></div>
+                <div><dt>Doel</dt><dd>{AIMS[p.aim].label}</dd></div>
+                <div><dt>Rustdag</dt><dd>{fmt(goals.kcal)} kcal</dd></div>
+              </dl>
+            ) : (
+              <p className="mu" style={{ margin: 0 }}>Nog niet ingevuld.</p>
+            )}
+            <button className="btn" style={{ marginTop: 10 }} onClick={onEditProfile}>Aanpassen</button>
           </div>
+        </details>
+        <details className="grow">
+          <summary><span>Weergave</span><span className="mu">{{ dark: "Donker", light: "Licht", auto: "Automatisch" }[theme]}</span></summary>
+          <div className="grow-body">
+            <div className="seg auth-seg" role="radiogroup" aria-label="thema">
+              {([["dark", "Donker"], ["light", "Licht"], ["auto", "Automatisch"]] as const).map(([t, label]) => (
+                <button key={t} role="radio" aria-checked={theme === t} onClick={() => { setTheme(t); setThemeState(t); }}>{label}</button>
+              ))}
+            </div>
+            <p className="mu small" style={{ margin: "8px 0 0" }}>Automatisch volgt de instelling van je telefoon. Dit geldt per apparaat.</p>
+          </div>
+        </details>
+        {user && (
+          <details className="grow">
+            <summary><span>Herinnering</span><span className="mu">Elke avond</span></summary>
+            <div className="grow-body"><Reminders userId={user.id} /></div>
+          </details>
         )}
       </div>
 
-      <AccountSync user={user} status={syncStatus} />
-
-      {user && <Reminders userId={user.id} />}
-
-      <div className="card">
-        <h2>Weergave</h2>
-        <div className="seg auth-seg" role="radiogroup" aria-label="thema">
-          {([["dark", "Donker"], ["light", "Licht"], ["auto", "Automatisch"]] as const).map(([t, label]) => (
-            <button key={t} role="radio" aria-checked={theme === t} onClick={() => { setTheme(t); setThemeState(t); }}>{label}</button>
-          ))}
-        </div>
-        <p className="mu small" style={{ margin: "8px 0 0" }}>Automatisch volgt de instelling van je telefoon. Dit geldt per apparaat.</p>
+      <p className="over group-title">Account</p>
+      <div className="card group">
+        <details className="grow">
+          <summary><span>{user ? "Ingelogd" : "Account"}</span><span className="mu">{user?.email ?? "Niet ingelogd"}</span></summary>
+          <div className="grow-body"><AccountSync user={user} status={syncStatus} /></div>
+        </details>
+        <details className="grow" open={!!pending}>
+          <summary><span>Back-up</span><span className="mu">Downloaden of terugzetten</span></summary>
+          <div className="grow-body">
+            <p className="mu" style={{ marginTop: 0 }}>
+              Download een back-up om je gegevens veilig te bewaren of zonder account naar een ander apparaat over te zetten.
+            </p>
+            <div className="row">
+              <button className="btn food" onClick={download}>Back-up downloaden</button>
+              <label className="btn" htmlFor="restore">Back-up terugzetten</label>
+              <input id="restore" ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => pick(e.target.files?.[0])} />
+            </div>
+            {pending && (
+              <div className="msg confirm" style={{ marginTop: 12 }}>
+                <span>
+                  Back-up gevonden met {pending.workouts.length} {pending.workouts.length === 1 ? "training" : "trainingen"} en{" "}
+                  {Object.values(pending.days).filter((d) => d.length).length} dag(en) eten. Dit vervangt alles wat nu op dit apparaat staat.
+                </span>
+                <span className="row">
+                  <button className="btn food" onClick={() => { onRestore(pending); setDraft(pending.name); setPending(null); setMsg("Back-up teruggezet."); }}>
+                    Terugzetten
+                  </button>
+                  <button className="link" onClick={() => setPending(null)}>Annuleren</button>
+                </span>
+              </div>
+            )}
+          </div>
+        </details>
       </div>
 
-      <div className="card danger">
-        <h2>Alles wissen</h2>
+      <div className="wipe">
         {confirmClear ? (
           <div className="confirm">
             <span>
@@ -159,7 +169,7 @@ export default function Account({ name, profile, goals, days, workouts, onName, 
             </span>
           </div>
         ) : (
-          <button className="btn" onClick={() => setConfirmClear(true)}>Alle gegevens wissen</button>
+          <button className="btn danger-outline wipe-btn" onClick={() => setConfirmClear(true)}>Alle gegevens wissen</button>
         )}
       </div>
     </section>

@@ -131,10 +131,18 @@ export default function WorkoutLogger({
         <input className="wtitle" value={workout.title} aria-label="naam training" onChange={(e) => onChange({ ...workout, title: e.target.value })} />
         <button className="btn lift" onClick={() => setConfirm("finish")}>Klaar</button>
       </div>
+      {(() => {
+        const total = workout.exercises.reduce((a, e) => a + e.sets.filter((x) => x.type !== "warmup").length, 0);
+        return total > 0 ? (
+          <div className="wprogress" role="progressbar" aria-label="sets afgevinkt" aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneCount}>
+            <i style={{ width: `${Math.min(100, (doneCount / total) * 100)}%` }} />
+          </div>
+        ) : null;
+      })()}
       <div className="wstats">
         <div><span className="mu small">Duur</span><b>{clock(minutes(workout, now) * 60)}</b></div>
         <div><span className="mu small">Volume</span><b>{fmt(volume(workout))} kg</b></div>
-        <div><span className="mu small">Sets</span><b>{doneCount}</b></div>
+        <div><span className="mu small">Sets</span><b className="lift-num">{doneCount}<small> / {workout.exercises.reduce((a, e) => a + e.sets.filter((x) => x.type !== "warmup").length, 0)}</small></b></div>
       </div>
 
       {workout.exercises.length === 0 && (
@@ -255,7 +263,7 @@ export default function WorkoutLogger({
       })}
 
       <div className="logger-actions">
-        <button className="btn food big-btn" onClick={() => setPicking(true)}>+ Oefening toevoegen</button>
+        <button className="add-ex" onClick={() => setPicking(true)}>＋ Oefening toevoegen</button>
         {routineName === null ? (
           <button className="btn big-btn" disabled={!workout.exercises.length} onClick={() => { setRoutineName(workout.title); setSaved(""); }}>
             Opslaan als schema

@@ -36,7 +36,7 @@ function UnitToggle<T extends string>({ value, options, onChange, label }: {
   );
 }
 
-export default function GoalCalculator({ profile, goals, onSave }: Props) {
+export default function GoalCalculator({ profile, goals, onSave, bare }: Props & { bare?: boolean }) {
   const [p, setP] = useState<Partial<Profile>>({ sex: "man", gymDays: "3-4", aim: "gelijk", ...profile });
   const wUnit: WeightUnit = p.weightUnit ?? "kg";
   const hUnit: HeightUnit = p.heightUnit ?? "cm";
@@ -68,8 +68,8 @@ export default function GoalCalculator({ profile, goals, onSave }: Props) {
   const trains = p.gymDays && p.gymDays !== "0";
 
   return (
-    <div className="card">
-      <h2>Je dagelijkse calorieën berekenen</h2>
+    <div className={bare ? "" : "card"}>
+      {!bare && <h2>Je dagelijkse calorieën berekenen</h2>}
       <div className="fields">
         <label className="field">
           <span>Gewicht</span>

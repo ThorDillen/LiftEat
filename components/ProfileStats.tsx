@@ -80,15 +80,13 @@ export default function ProfileStats({ workouts, name }: { workouts: Workout[]; 
           <h2 style={{ margin: 0 }}>{name || "Jouw profiel"}</h2>
           <div className="mu">{streak > 0 ? `${streak} ${streak === 1 ? "week" : "weken"} op rij getraind` : "Train deze week om je streak te starten"}</div>
         </div>
-        <div className="streak" aria-label={`streak ${streak} weken`}><b>{streak}</b><span className="mu small">streak</span></div>
+        <div className="streak" aria-label={`streak ${streak} weken`}><b>🔥 {streak}</b><span className="small">{streak === 1 ? "week" : "weken"}</span></div>
       </div>
 
-      <div className="card">
-        <div className="stat-grid">
-          <div><b>{totals.count}</b><span className="mu small">{totals.count === 1 ? "training" : "trainingen"}</span></div>
-          <div><b>{fmt1(totals.tons)}</b><span className="mu small">ton getild</span></div>
-          <div><b>{fmt(totals.hours)}</b><span className="mu small">uur getraind</span></div>
-        </div>
+      <div className="ptiles">
+        <div className="card"><b className="volt">{totals.count}</b><span className="mu small">{totals.count === 1 ? "training" : "trainingen"}</span></div>
+        <div className="card"><b className="liftc">{fmt1(totals.tons)} t</b><span className="mu small">getild</span></div>
+        <div className="card"><b className="waterc">{fmt(totals.hours)} u</b><span className="mu small">getraind</span></div>
       </div>
 
       <div className="card">
