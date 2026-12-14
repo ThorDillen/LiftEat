@@ -5,24 +5,48 @@ import type { Routine, Workout, CustomExerciseInfo } from "@/lib/types";
 import { ROUTINES } from "@/lib/exercises";
 import { burned, minutes, newId, personalRecords, topSet, volume, workingSets, type WorkoutSummary } from "@/lib/workouts";
 import { dayKey } from "@/lib/storage";
+import { exercisePhoto } from "@/lib/howto";
 import WorkoutLogger from "./WorkoutLogger";
 import WorkoutSummaryCard from "./WorkoutSummaryCard";
 import RoutineEditor from "./RoutineEditor";
 import ConfirmDialog from "./ConfirmDialog";
 
-/** A routine as a card: its exercises and a start button. */
+const Play = ({ size = 14 }: { size?: number }) => (
+  <svg viewBox="0 0 12 14" width={size} height={size} aria-hidden="true"><path d="M1 1.2v11.6c0 .6.7 1 1.2.6l9-5.8a.7.7 0 0 0 0-1.2l-9-5.8C1.7.2 1 .6 1 1.2Z" fill="currentColor" /></svg>
+);
+
+/** Up to three exercise photos, stacked. */
+function Faces({ names }: { names: string[] }) {
+  return (
+    <span className="faces" aria-hidden="true">
+      {names.slice(0, 3).map((n) => (
+        <span className="face" key={n}>
+          <img src={exercisePhoto(n, "t")} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+          <i>{n.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</i>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** A routine as a card: photos, name, exercises and a play button. */
 function RoutineCard({ name, exercises, hint, onStart, onEdit, onDelete }: {
   name: string; exercises: string[]; hint?: string; onStart: () => void; onEdit?: () => void; onDelete?: () => void;
 }) {
   const [menu, setMenu] = useState(false);
   return (
     <div className="card rcard">
-      <div className="exhead">
-        <b>{name}</b>
-        <span className="mu small">{hint ?? `${exercises.length} oefeningen`}</span>
-        {onEdit ? (
+      <div className="rcard-main">
+        <Faces names={exercises} />
+        <div className="rcard-text">
+          <b>{name}</b>
+          <span className="rcard-list mu">{exercises.join(" · ") || "Nog geen oefeningen"}</span>
+          <span className="rcard-meta">{hint ?? `${exercises.length} oefeningen · ~${Math.max(10, exercises.length * 9)} min`}</span>
+        </div>
+        {onEdit && (
           <button className="menubtn" aria-label={`opties ${name}`} aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
-        ) : <span />}
+        )}
+        <button className="playbtn" aria-label={`Start ${name}`} onClick={onStart}><Play /></button>
       </div>
       {menu && (
         <div className="exmenu">
@@ -30,8 +54,26 @@ function RoutineCard({ name, exercises, hint, onStart, onEdit, onDelete }: {
           <button className="danger-text" onClick={() => { setMenu(false); onDelete?.(); }}>Verwijderen</button>
         </div>
       )}
-      <p className="mu rcard-list">{exercises.join(", ") || "Nog geen oefeningen"}</p>
-      <button className="btn food" style={{ width: "100%", justifyContent: "center" }} onClick={onStart}>Start schema</button>
+    </div>
+  );
+}
+
+/** Monday to Sunday of this week, with a dot for each day you trained. */
+function WeekStrip({ history, today }: { history: Workout[]; today: string }) {
+  const now = new Date(`${today}T12:00:00`);
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const trained = new Set(history.map((w) => dayKey(new Date(w.start_time))));
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return dayKey(d); });
+  const count = days.filter((d) => trained.has(d)).length;
+  return (
+    <div className="card weekstrip" aria-label={`${count} trainingen deze week`}>
+      {days.map((d, i) => (
+        <div key={d} className="wday">
+          <span>{"MDWDVZZ"[i]}</span>
+          <i className={`${trained.has(d) ? "on" : ""}${d === today ? " now" : ""}`}>{trained.has(d) ? "✓" : ""}</i>
+        </div>
+      ))}
     </div>
   );
 }
@@ -96,12 +138,18 @@ export default function TrainTab({
   return (
     <section>
       {summary && <WorkoutSummaryCard summary={summary} onClose={onCloseSummary} />}
-      <h2 className="section-title">Snel starten</h2>
-      <button className="btn food big-btn" style={{ marginTop: 10 }} onClick={() => onStart("Training")}>+ Lege training starten</button>
+      <WeekStrip history={history} today={today} />
+      <button className="quickstart" onClick={() => onStart("Training")}>
+        <span className="qs-text">
+          <b>Lege training</b>
+          <span>Begin en voeg oefeningen toe terwijl je traint.</span>
+        </span>
+        <span className="qs-play"><Play size={18} /></span>
+      </button>
 
-      <div className="woh" style={{ marginTop: 24 }}>
-        <h2 style={{ margin: 0 }}>Schema&apos;s</h2>
-        <button className="btn" onClick={() => setEditingRoutine("new")}>+ Nieuw schema</button>
+      <div className="sechead">
+        <h2>Schema&apos;s</h2>
+        <button className="seclink" onClick={() => setEditingRoutine("new")}>+ Nieuw</button>
       </div>
       <div className="routines">
         {routines.map((r) => (
@@ -162,47 +210,48 @@ export default function TrainTab({
 
       <ExerciseProgress history={history} />
 
-      <h2 style={{ marginTop: 24 }}>Geschiedenis</h2>
+      <div className="sechead"><h2>Geschiedenis</h2></div>
       {recent.length === 0 && <div className="empty">Nog geen trainingen. Start er hierboven een.</div>}
       {recent.map((w) => {
         const start = new Date(w.start_time);
         const isToday = dayKey(start) === today;
         return (
-          <div className={`wo${isToday ? " today" : ""}`} key={w.id}>
-            <div className="exhead">
-              <b>{w.title || "Training"}</b>
-              <span className="mu small">
-                {isToday ? "Vandaag" : start.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" })}
-                {" · "}
-                {start.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}
-              </span>
-              <button className="menubtn" aria-label={`opties ${w.title || "training"}`} aria-expanded={woMenu === w.id} onClick={() => setWoMenu(woMenu === w.id ? null : w.id)}>⋯</button>
+          <div className={`card wo${isToday ? " today" : ""}`} key={w.id}>
+            <div className="wo-head">
+              <div>
+                <b>{w.title || "Training"}</b>
+                <span className="mu small">
+                  {isToday ? "Vandaag" : start.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" })}
+                  {" · "}{fmt(minutes(w))} min · ≈ {fmt(burned(w, bodyKg))} kcal
+                </span>
+              </div>
+              <button className="menubtn round" aria-label={`opties ${w.title || "training"}`} aria-expanded={woMenu === w.id} onClick={() => setWoMenu(woMenu === w.id ? null : w.id)}>⋯</button>
             </div>
             {woMenu === w.id && (
               <div className="exmenu">
                 <button className="danger-text" onClick={() => { setWoMenu(null); setDeleting(w); }}>Training verwijderen</button>
               </div>
             )}
-            <div className="stats">
-              <span><b>{fmt(minutes(w))}</b> min</span>
-              <span><b>{workingSets(w).length}</b> sets</span>
-              <span><b>{fmt(volume(w))}</b> kg volume</span>
-              <span>≈ <b>{fmt(burned(w, bodyKg))}</b> kcal</span>
+            <div className="wo-stats">
+              <div><b>{fmt(volume(w))} kg</b><span>volume</span></div>
+              <div><b>{workingSets(w).length}</b><span>sets</span></div>
+              <div><b className="volt">{w.exercises.filter((e) => prs.has(`${w.id}|${e.title}`)).length}</b><span>PR&apos;s</span></div>
             </div>
             <div className="exl">
               {w.exercises.map((e, i) => {
                 const top = topSet(e);
                 const n = e.sets.filter((s) => s.type !== "warmup").length;
                 return (
-                  <div className="exrow" key={i}>
+                  <button className="exrow" key={i} onClick={() => setDetail(e.title)}>
+                    <img className="exthumb" src={exercisePhoto(e.title, "t")} alt="" loading="lazy" onError={(ev) => { ev.currentTarget.style.visibility = "hidden"; }} />
                     <span>
-                      {e.title}
+                      {n} × {e.title}
                       {prs.has(`${w.id}|${e.title}`) && <span className="pr">PR</span>}
                     </span>
-                    <span className="nowrap num">
-                      {n}× {top ? `${top.weight_kg ? `${fmt1(top.weight_kg)} kg × ` : ""}${top.reps}` : ""}
+                    <span className="nowrap num mu small">
+                      {top ? `${top.weight_kg ? `${fmt1(top.weight_kg)} kg × ` : ""}${top.reps}` : ""}
                     </span>
-                  </div>
+                  </button>
                 );
               })}
             </div>

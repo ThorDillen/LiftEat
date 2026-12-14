@@ -38,8 +38,11 @@ export default function DaySummary({ entries, goals, bonus, todayWorkouts, activ
     ["Vet", t.fat, goals.fat, "--f"],
   ];
 
+  const glasses = Math.max(1, Math.round(waterGoal / 250));
+  const full = Math.min(glasses, Math.floor(water / 250));
+
   return (
-    <div className="card">
+    <div className="today-stack">
       <div className="daynav">
         <button className="navbtn" aria-label="vorige dag" onClick={() => onDay(shiftDay(day, -1))}>‹</button>
         <button className="daylabel" onClick={() => onDay(today)} disabled={isToday} title={isToday ? undefined : "Terug naar vandaag"}>
@@ -47,65 +50,74 @@ export default function DaySummary({ entries, goals, bonus, todayWorkouts, activ
         </button>
         <button className="navbtn" aria-label="volgende dag" disabled={isToday} onClick={() => onDay(shiftDay(day, 1))}>›</button>
       </div>
-      <div className="ringbox">
-        <svg viewBox="0 0 200 200" aria-hidden="true">
-          <circle cx="100" cy="100" r="84" fill="none" stroke="var(--ln)" strokeWidth="18" />
-          <circle
-            cx="100" cy="100" r="84" fill="none" stroke="var(--lift)" strokeWidth="18" opacity=".35"
-            strokeDasharray={`${C * (1 - base)} ${C}`} strokeDashoffset={-C * base}
-          />
-          <circle
-            cx="100" cy="100" r="84" fill="none" stroke={left < 0 ? "var(--lift)" : "var(--food)"}
-            strokeWidth="18" strokeLinecap="round" strokeDasharray={`${C * eaten} ${C}`}
-          />
-        </svg>
-        <div className="ringtxt">
-          <div className="big">{fmt(Math.abs(left))}</div>
-          <div className="mu small">{left < 0 ? "kcal te veel" : "kcal over"}</div>
-        </div>
-      </div>
-      <div className="legend">
-        <div><b>{fmt(budget)}</b><span className="mu small">doel</span></div>
-        <div><b style={{ color: "var(--food-ink)" }}>{fmt(t.kcal)}</b><span className="mu small">gegeten</span></div>
-        <div><b style={{ color: "var(--lift-ink)" }}>{fmt(bonus)}</b><span className="mu small">training</span></div>
-      </div>
-      {macros.map(([label, value, goal, color]) => (
-        <div className="mac" key={label}>
-          <span>{label}</span>
-          <div className="track">
-            <i style={{ width: `${Math.min(100, (value / goal) * 100)}%`, background: `var(${color})` }} />
+      <div className="card kcal-hero">
+        <div className="ringbox">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <circle cx="100" cy="100" r="84" fill="none" stroke="var(--sf2)" strokeWidth="18" />
+            <circle
+              cx="100" cy="100" r="84" fill="none" stroke="var(--lift)" strokeWidth="18" opacity=".35"
+              strokeDasharray={`${C * (1 - base)} ${C}`} strokeDashoffset={-C * base}
+            />
+            <circle
+              cx="100" cy="100" r="84" fill="none" stroke={left < 0 ? "var(--lift)" : "var(--food)"}
+              strokeWidth="18" strokeLinecap="round" strokeDasharray={`${C * eaten} ${C}`}
+            />
+          </svg>
+          <div className="ringtxt">
+            <div className="big">{fmt(Math.abs(left))}</div>
+            <div className="mu small">{left < 0 ? "kcal te veel" : "kcal over"}</div>
           </div>
-          <span className="nowrap"><b>{fmt(value)}</b> / {fmt(goal)} g</span>
         </div>
-      ))}
-      <Details entries={entries} />
-      <div className="water">
-        <div className="mac" style={{ marginTop: 14 }}>
-          <span>Water</span>
-          <div className="track"><i style={{ width: `${Math.min(100, (water / waterGoal) * 100)}%`, background: "var(--w)" }} /></div>
-          <span className="nowrap"><b>{(water / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 2 })}</b> / {(waterGoal / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 2 })} L</span>
-        </div>
-        <div className="row water-btns">
-          <button className="chip" onClick={() => onWater(water + 250)} aria-label="250 ml water erbij">+ glas 250 ml</button>
-          <button className="chip" onClick={() => onWater(water + 500)} aria-label="500 ml water erbij">+ fles 500 ml</button>
-          {water > 0 && <button className="link" onClick={() => onWater(Math.max(0, water - 250))} aria-label="250 ml eraf">−</button>}
+        <div className="legend">
+          <div><b>{fmt(budget)}</b><span className="mu small">doel</span></div>
+          <div><b style={{ color: "var(--food-ink)" }}>{fmt(t.kcal)}</b><span className="mu small">gegeten</span></div>
+          <div><b style={{ color: "var(--lift-ink)" }}>+{fmt(bonus)}</b><span className="mu small">training</span></div>
         </div>
       </div>
-      <div className="bonus">
-        {todayWorkouts.length ? (
-          <>
-            <b>Trainingsdag:</b> {todayWorkouts.map((w) => w.title).join(" + ")},{" "}
-            {fmt(todayWorkouts.reduce((a, w) => a + minutes(w), 0))} min. Je krijgt {fmt(bonus)} kcal extra, waarvan
-            60% als koolhydraten.
-          </>
-        ) : active && isToday ? (
-          <>Je bent aan het trainen. Rond je training af met Klaar, dan groeit je budget mee.</>
-        ) : (
-          isToday
-            ? <>Rustdag: je doel is {fmt(goals.kcal)} kcal. Log je vandaag een training, dan groeit je budget mee.</>
-            : <>Rustdag: je doel was {fmt(goals.kcal)} kcal.</>
-        )}
-        {isToday && proteinLeft > 20 && t.kcal > 0 && <> Nog {fmt(proteinLeft)} g eiwit te gaan.</>}
+      <div className="macgrid">
+        {macros.map(([label, value, goal, color]) => (
+          <div className="card mtile" key={label}>
+            <span className="over">{label}</span>
+            <span className="nowrap"><b>{fmt(value)}</b> <span className="mu small">/ {fmt(goal)} g</span></span>
+            <div className="track"><i style={{ width: `${Math.min(100, (value / goal) * 100)}%`, background: `var(${color})` }} /></div>
+          </div>
+        ))}
+      </div>
+      <Details entries={entries} />
+      <div className="card water">
+        <div className="water-head">
+          <b>Water</b>
+          <span className="nowrap"><b className="wnum">{(water / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 2 })}</b> <span className="mu small">/ {(waterGoal / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 2 })} L</span></span>
+        </div>
+        <div className="glasses" role="img" aria-label={`${full} van ${glasses} glazen`}>
+          {Array.from({ length: glasses }, (_, i) => <i key={i} className={i < full ? "on" : ""} />)}
+        </div>
+        <div className="water-btns">
+          <button className="btn" onClick={() => onWater(water + 250)} aria-label="250 ml water erbij">+ glas 250 ml</button>
+          <button className="btn" onClick={() => onWater(water + 500)} aria-label="500 ml water erbij">+ fles 500 ml</button>
+          {water > 0 && <button className="btn" onClick={() => onWater(Math.max(0, water - 250))} aria-label="250 ml eraf">−</button>}
+        </div>
+      </div>
+      <div className={`bonus${todayWorkouts.length || (active && isToday) ? " on" : ""}`}>
+        <span className="bonus-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" fill="none" /></svg>
+        </span>
+        <div>
+          {todayWorkouts.length ? (
+            <>
+              <b>Trainingsdag</b>
+              <span>{todayWorkouts.map((w) => w.title).join(" + ")}, {fmt(todayWorkouts.reduce((a, w) => a + minutes(w), 0))} min. Je krijgt {fmt(bonus)} kcal extra, waarvan 60% als koolhydraten.</span>
+            </>
+          ) : active && isToday ? (
+            <><b>Je bent aan het trainen</b><span>Rond je training af met Klaar, dan groeit je budget mee.</span></>
+          ) : (
+            <>
+              <b>Rustdag</b>
+              <span>{isToday ? `Je doel is ${fmt(goals.kcal)} kcal. Log je een training, dan groeit je budget mee.` : `Je doel was ${fmt(goals.kcal)} kcal.`}</span>
+            </>
+          )}
+          {isToday && proteinLeft > 20 && t.kcal > 0 && <span> Nog {fmt(proteinLeft)} g eiwit te gaan.</span>}
+        </div>
       </div>
     </div>
   );
