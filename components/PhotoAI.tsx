@@ -60,7 +60,7 @@ interface Props {
   enabled: boolean;
 }
 
-export default function PhotoAI({ onAdd, initialFile, enabled }: Props) {
+export default function PhotoAI({ onAdd, initialFile, enabled, meal }: Props & { meal?: Meal }) {
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [desc, setDesc] = useState("");
@@ -68,7 +68,7 @@ export default function PhotoAI({ onAdd, initialFile, enabled }: Props) {
   const [status, setStatus] = useState("");
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [note, setNote] = useState("");
-  const [aiMeal, setAiMeal] = useState<Meal>(guessMeal);
+  const [aiMeal, setAiMeal] = useState<Meal>(() => meal ?? guessMeal());
   const [drag, setDrag] = useState(false);
   const abort = useRef<AbortController | null>(null);
   const [needCode, setNeedCode] = useState(false);

@@ -25,6 +25,21 @@ interface Props {
   onSavedMeals: (m: SavedMeal[]) => void;
   favorites: FavoriteFood[];
   onFavorites: (f: FavoriteFood[]) => void;
+  /** The meal to add to; the person can still switch. */
+  initialMeal?: Meal;
+  /** Whether a meal photo can be recognized (the server has an AI key). */
+  aiEnabled?: boolean;
+}
+
+/** Breakfast, lunch, dinner or snack as a row of chips. */
+function MealChips({ meal, onMeal, big }: { meal: Meal; onMeal: (m: Meal) => void; big?: boolean }) {
+  return (
+    <div className={`mealchips${big ? " big" : ""}`} role="radiogroup" aria-label="maaltijd">
+      {MEALS.map((m) => (
+        <button key={m} role="radio" aria-checked={meal === m} onClick={() => onMeal(m)}>{m}</button>
+      ))}
+    </div>
+  );
 }
 
 /** A pick from the basic list or from earlier entries needs no network call. */
@@ -62,7 +77,7 @@ const fromCustom = (f: CustomFood): Product => ({
 });
 
 export default function AddFood({
-  days, onAdd, customFoods, onCustomFoods, onPhoto, savedMeals, onSavedMeals, favorites, onFavorites,
+  days, onAdd, customFoods, onCustomFoods, onPhoto, savedMeals, onSavedMeals, favorites, onFavorites, initialMeal, aiEnabled,
 }: Props) {
   const [mealToAdd, setMealToAdd] = useState<SavedMeal | null>(null);
   const [query, setQuery] = useState("");
@@ -72,7 +87,7 @@ export default function AddFood({
   const [picked, setPicked] = useState<Product | null>(null);
   const [grams, setGrams] = useState(100);
   const [portion, setPortion] = useState<string | undefined>();
-  const [meal, setMeal] = useState<Meal>(guessMeal);
+  const [meal, setMeal] = useState<Meal>(() => initialMeal ?? guessMeal());
   const [scanning, setScanning] = useState(false);
   const searchId = useRef(0);
   /** The "add your own product" form, with a name or barcode to start from. */
@@ -196,21 +211,38 @@ export default function AddFood({
   const f = grams / 100;
 
   return (
-    <div className="scan">
-      <h2>Wat eet je?</h2>
-      <div className="row searchrow">
-        <input
-          type="search" value={query} placeholder="Zoek een product, bijv. ‘magere kwark’"
-          aria-label="product zoeken" style={{ flex: "1 1 100%" }}
-          onChange={(e) => { setQuery(e.target.value); setPicked(null); }}
-        />
-        <label className="btn food" htmlFor="meal-photo">Foto</label>
-        <input
-          id="meal-photo" type="file" accept="image/*" capture="environment" hidden
-          onChange={(e) => { const f = e.target.files?.[0]; if (f) onPhoto(f); e.target.value = ""; }}
-        />
-        <button className="btn food" onClick={() => setScanning(true)}>Scan barcode</button>
-      </div>
+    <div className="addfood">
+      {!picked && !creating && <MealChips meal={meal} onMeal={setMeal} />}
+      {!picked && !creating && (
+        <label className="fsearch">
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M13 13l5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+          <input
+            type="search" value={query} placeholder="Zoek een product, bijv. ‘magere kwark’"
+            aria-label="product zoeken" autoFocus={false}
+            onChange={(e) => { setQuery(e.target.value); setPicked(null); }}
+          />
+        </label>
+      )}
+      <input
+        id="meal-photo" type="file" accept="image/*" capture="environment" hidden
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) onPhoto(f); e.target.value = ""; }}
+      />
+      {!picked && !creating && !query.trim() && (
+        <div className="atiles">
+          <label className="atile" htmlFor="meal-photo">
+            <span className="aic"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><path d="M2 6h4l2-3h6l2 3h4v12H2z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><circle cx="11" cy="12" r="3.5" fill="none" stroke="currentColor" strokeWidth="2" /></svg></span>
+            <b>Foto</b><span>{aiEnabled ? "AI herkent je bord" : "van je bord"}</span>
+          </label>
+          <button className="atile" onClick={() => setScanning(true)}>
+            <span className="aic"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><path d="M2 4v14M6 4v14M9 4v14M13 4v14M16 4v14M20 4v14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></span>
+            <b>Barcode</b><span>scan de verpakking</span>
+          </button>
+          <button className="atile plain" onClick={() => setCreating({})}>
+            <span className="aic"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><path d="M11 3v16M3 11h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></span>
+            <b>Eigen</b><span>van het etiket</span>
+          </button>
+        </div>
+      )}
 
       {message && <div className="msg">{message}</div>}
 
@@ -227,9 +259,13 @@ export default function AddFood({
         />
       ) : picked ? (
         <div className="picked">
-          <div className="woh picked-head">
-            <FoodThumb name={picked.name} image={picked.image} size={56} />
-            <b>
+          <div className="card pcard">
+            <div className="picked-head">
+              <FoodThumb name={picked.name} image={picked.image} size={64} />
+              <div className="pname">
+                <b>{picked.name}</b>
+                <span className="mu small">{picked.brand && `${picked.brand} · `}per 100 g: {fmt(picked.per100.kcal)} kcal</span>
+              </div>
               <button
                 className={`star${favorites.some((f) => f.code === picked.code) ? " on" : ""}`}
                 aria-label={favorites.some((f) => f.code === picked.code) ? "uit favorieten" : "als favoriet bewaren"}
@@ -241,32 +277,36 @@ export default function AddFood({
                 )}
               >
                 {favorites.some((f) => f.code === picked.code) ? "★" : "☆"}
-              </button>{" "}
-              {picked.name}
-            </b>
-            <button className="link" onClick={() => setPicked(null)}>Ander product</button>
+              </button>
+            </div>
+            <div className="ptotal"><b>{fmt(picked.per100.kcal * f)}</b> <span className="mu">kcal</span></div>
+            <div className="pmacros">
+              {([["Eiwit", picked.per100.protein, "--p"], ["Koolh.", picked.per100.carbs, "--c"], ["Vet", picked.per100.fat, "--f"]] as const).map(([l, v, c]) => {
+                const total = picked.per100.protein * 4 + picked.per100.carbs * 4 + picked.per100.fat * 9 || 1;
+                const share = (v * (l === "Vet" ? 9 : 4)) / total;
+                return (
+                  <div key={l}>
+                    <span className="over">{l}</span>
+                    <b>{fmt(v * f)} g</b>
+                    <i><i style={{ width: `${Math.round(share * 100)}%`, background: `var(${c})` }} /></i>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-          <div className="mu small">
-            {picked.brand && `${picked.brand} · `}per 100 g: {fmt(picked.per100.kcal)} kcal, {fmt(picked.per100.protein)} g eiwit,{" "}
-            {fmt(picked.per100.carbs)} g koolh., {fmt(picked.per100.fat)} g vet
-          </div>
-          <div style={{ marginTop: 10 }}>
+          <div className="card pamount">
+            <h3>Hoeveelheid</h3>
             <AmountPicker
               key={picked.code} name={picked.name} serving={picked.serving} grams={grams}
               onChange={(g, p) => { setGrams(g); setPortion(p); }}
             />
           </div>
-          <div className="row" style={{ marginTop: 10 }}>
-            <select value={meal} onChange={(e) => setMeal(e.target.value as Meal)} aria-label="maaltijd">
-              {MEALS.map((m) => <option key={m}>{m}</option>)}
-            </select>
-            <button className="btn food" onClick={add} disabled={!(grams > 0)}>Toevoegen</button>
-          </div>
-          <div style={{ marginTop: 8 }}>
-            <b>{fmt(picked.per100.kcal * f)} kcal</b>{" "}
-            <span className="mu small">
-              · {fmt(picked.per100.protein * f)} g eiwit · {fmt(picked.per100.carbs * f)} g koolh. · {fmt(picked.per100.fat * f)} g vet
-            </span>
+          <MealChips meal={meal} onMeal={setMeal} big />
+          <div className="pcta">
+            <button className="btn food" onClick={add} disabled={!(grams > 0)}>
+              Toevoegen aan {meal.toLowerCase()} · {fmt(picked.per100.kcal * f)} kcal
+            </button>
+            <button className="link" onClick={() => setPicked(null)}>Ander product kiezen</button>
           </div>
         </div>
       ) : query.trim().length >= 2 ? (
@@ -297,18 +337,22 @@ export default function AddFood({
       ) : (
         <>
           {favorites.length > 0 && (
-            <div style={{ marginTop: 12 }}>
-              <div className="mu small" style={{ marginBottom: 6 }}>Favorieten</div>
-              <div className="row">
+            <>
+              <div className="fhead"><h3>Favorieten</h3><span className="favcount">★ {favorites.length}</span></div>
+              <div className="favcards">
                 {favorites.map((f) => (
-                  <button key={f.code} className="chip fav pchip" onClick={() => choose({ ...f })}><FoodThumb name={f.name} image={f.image} size={26} /> {f.name}</button>
+                  <button key={f.code} className="favcard" onClick={() => choose({ ...f })}>
+                    <FoodThumb name={f.name} image={f.image} size={40} />
+                    <b>{f.name}</b>
+                    <span className="small"><span className="volt">{fmt(f.per100.kcal * (f.serving ?? 100) / 100)} kcal</span> <span className="mu nowrap">· {fmt(f.serving ?? 100)} g</span></span>
+                  </button>
                 ))}
               </div>
-            </div>
+            </>
           )}
           {savedMeals.length > 0 && (
-            <div style={{ marginTop: 12 }}>
-              <div className="mu small" style={{ marginBottom: 6 }}>Mijn maaltijden</div>
+            <div>
+              <div className="fhead"><h3>Mijn maaltijden</h3></div>
               <div className="row">
                 {savedMeals.map((m) => (
                   <button key={m.id} className="chip" aria-pressed={mealToAdd?.id === m.id} onClick={() => setMealToAdd(mealToAdd?.id === m.id ? null : m)}>
@@ -323,9 +367,6 @@ export default function AddFood({
                     {mealToAdd.items.map((x) => `${x.name} (${fmt(x.grams)} g)`).join(", ")}
                   </p>
                   <div className="row">
-                    <select value={meal} onChange={(e) => setMeal(e.target.value as Meal)} aria-label="maaltijd">
-                      {MEALS.map((m) => <option key={m}>{m}</option>)}
-                    </select>
                     <button
                       className="btn food"
                       onClick={() => {
@@ -334,7 +375,7 @@ export default function AddFood({
                         setMealToAdd(null);
                       }}
                     >
-                      Toevoegen ({fmt(mealToAdd.items.reduce((a, x) => a + x.kcal, 0))} kcal)
+                      Toevoegen aan {meal.toLowerCase()} ({fmt(mealToAdd.items.reduce((a, x) => a + x.kcal, 0))} kcal)
                     </button>
                     <button className="link" onClick={() => { onSavedMeals(savedMeals.filter((m) => m.id !== mealToAdd.id)); setMealToAdd(null); }}>
                       Verwijderen
@@ -345,17 +386,21 @@ export default function AddFood({
             </div>
           )}
           {recent.length > 0 && (
-            <div style={{ marginTop: 12 }}>
-              <div className="mu small" style={{ marginBottom: 6 }}>Recent gegeten</div>
-              <div className="row">
+            <>
+              <div className="fhead"><h3>Recent gegeten</h3></div>
+              <div className="card recentlist">
                 {recent.map((p) => (
-                  <button key={p.code} className="chip pchip" onClick={() => choose(p)}><FoodThumb name={p.name} image={p.image} size={26} /> {p.name}</button>
+                  <button key={p.code} className="rrow" onClick={() => choose(p)}>
+                    <FoodThumb name={p.name} image={p.image} size={40} />
+                    <span className="rtext"><b>{p.name}</b><span className="mu small">{fmt(p.serving ?? 100)} g</span></span>
+                    <b className="nowrap">{fmt(p.per100.kcal * (p.serving ?? 100) / 100)}</b>
+                    <span className="rplus" aria-hidden="true">+</span>
+                  </button>
                 ))}
               </div>
-            </div>
+            </>
           )}
-          <div className="row" style={{ marginTop: 12, gap: 16 }}>
-            <button className="link" style={{ padding: 0 }} onClick={() => setCreating({})}>+ Eigen product</button>
+          <div className="row" style={{ marginTop: 4, gap: 16 }}>
             {customFoods.length > 0 && (
               <button className="link" style={{ padding: 0 }} onClick={() => setManaging(!managing)}>
                 Mijn producten ({customFoods.length})

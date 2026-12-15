@@ -6,6 +6,8 @@ import AddFood from "./AddFood";
 import FoodThumb from "./FoodThumb";
 import EditEntry from "./EditEntry";
 import PhotoAI from "./PhotoAI";
+import Sheet from "./Sheet";
+import { guessMeal } from "@/lib/meals";
 import { newId } from "@/lib/workouts";
 import { fmt } from "./format";
 
@@ -42,18 +44,38 @@ export default function FoodTab({
       .catch(() => setAiEnabled(false));
   }, []);
 
-  const add = (more: FoodEntry[]) => onChange([...entries, ...more]);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  /** The meal the "add food" screen is open for, or null when it is closed. */
+  const [adding, setAdding] = useState<Meal | null>(null);
+  const add = (more: FoodEntry[]) => {
+    onChange([...entries, ...more]);
+    const names = [...new Set(more.map((e) => e.name.replace(/ \(.*\)$/, "")))];
+    if (names.length) {
+      setSavedMsg(`${names.length > 2 ? `${names.length} producten` : names.join(" en ")} toegevoegd aan ${more[0].meal.toLowerCase()}.`);
+    }
+    setAdding(null);
+    setPhotoFile(null);
+  };
 
   return (
     <section>
-      <AddFood days={days} onAdd={add} customFoods={customFoods} onCustomFoods={onCustomFoods} onPhoto={setPhotoFile}
-        savedMeals={savedMeals} onSavedMeals={onSavedMeals} favorites={favorites} onFavorites={onFavorites}
-      />
-      {(aiEnabled || photoFile) && (
-        <div style={{ marginTop: 16 }}>
-          <PhotoAI onAdd={add} initialFile={photoFile} enabled={aiEnabled} />
-        </div>
+      <button className="addbar" onClick={() => setAdding(guessMeal())}>
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M13 13l5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        <span>Eten zoeken, scannen of fotograferen</span>
+        <span className="addbar-plus" aria-hidden="true">+</span>
+      </button>
+      {adding && (
+        <Sheet title="Eten toevoegen" onClose={() => { setAdding(null); setPhotoFile(null); }}>
+          <AddFood days={days} onAdd={add} customFoods={customFoods} onCustomFoods={onCustomFoods} onPhoto={setPhotoFile}
+            savedMeals={savedMeals} onSavedMeals={onSavedMeals} favorites={favorites} onFavorites={onFavorites}
+            initialMeal={adding} aiEnabled={aiEnabled}
+          />
+          {(aiEnabled || photoFile) && (
+            <div style={{ marginTop: 16 }}>
+              <PhotoAI onAdd={add} initialFile={photoFile} enabled={aiEnabled} meal={adding} />
+            </div>
+          )}
+        </Sheet>
       )}
 
       <div style={{ marginTop: 20 }}>
@@ -95,8 +117,11 @@ export default function FoodTab({
                   </div>
                 ))
               ) : (
-                <div className="item mu small one">Nog niets gelogd</div>
+                null
               )}
+              <button className="add-row" onClick={() => setAdding(m)}>
+                <span className="add-plus" aria-hidden="true">+</span> Eten toevoegen
+              </button>
               {items.length > 0 && savingMeal?.meal !== m && (
                 <button className="link save-meal" onClick={() => { setSavingMeal({ meal: m, name: `Mijn ${m.toLowerCase()}` }); setSavedMsg(""); }}>
                   Opslaan als maaltijd
